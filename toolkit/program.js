@@ -1,8 +1,23 @@
 import { PLAN, WEEKS, DAYS } from './block-one.js';
+import { blockTwoRows, titles } from './block-two.js';
 
 export const days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 export const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-export const topTargets = ['7', '7.5–8', '8', '8–8.5', '8.5–9'];
+export const recoveryModes = [['continue','Normal progression'],['reduced','Reduced volume'],['assess','Strength assessment'],
+  ['partial','Partial deload'],['deload','Full deload']];
+export const isScheduled = block => block.template === 1 || block.confirmed === true;
+
+export function saturdayAnchor(block) {
+  return block.saturdayAnchor || plusDays(block.start, block.saturday === 'even' ? 12 : 5);
+}
+
+export function saturdayAvailable(block, week) {
+  if (block.saturday === 'all') return true;
+  if (block.saturday === 'none') return false;
+  if (block.template === 1) return block.saturday === (week % 2 ? 'odd' : 'even');
+  const saturday = dateNumber(plusDays(block.start, (week - 1) * 7 + 5));
+  return (saturday - dateNumber(saturdayAnchor(block))) % 14 === 0;
+}
 const DAY_MS = 86400000;
 export const dateNumber = iso => Date.parse(iso + 'T00:00:00Z') / DAY_MS;
 export const plusDays = (iso, count) => new Date((dateNumber(iso) + count) * DAY_MS).toISOString().slice(0, 10);
@@ -11,7 +26,7 @@ export function localDate(date = new Date()) {
 }
 
 export function newBlock(id, name, start, template = 2) {
-  return { id, name, start, template, duration: 6, saturday: template === 1 ? 'all' : 'odd', weeks: {}, edits: {}, extra: {} };
+  return { id, name, start, template, duration: template === 1 ? 6 : 8, saturday: template === 1 ? 'all' : 'odd', weeks: {}, edits: {}, extra: {} };
 }
 
 export function initialProgram(legacy = {}) {
@@ -22,7 +37,7 @@ export function initialProgram(legacy = {}) {
 }
 
 export function calendar(blocks, iso) {
-  const block = blocks.find(b => iso >= b.start && iso < plusDays(b.start, b.duration * 7));
+  const block = blocks.find(b => isScheduled(b) && iso >= b.start && iso < plusDays(b.start, b.duration * 7));
   if (!block) return null;
   const offset = dateNumber(iso) - dateNumber(block.start);
   return { block, week: Math.floor(offset / 7) + 1, day: days[offset % 7] };
@@ -38,27 +53,18 @@ export function validateDates(blocks, candidate) {
     && b.start < plusDays(candidate.start, candidate.duration * 7))) throw Error('This block overlaps another block. Adjust its dates first.');
 }
 
-const blockTwoMain = {
-  mon: [
-    ['dip-top', 'Weighted dip · top set', 1, '2–3', 'top'],
-    ['dip-back', 'Weighted dip · back-offs', 3, '5–6', '7–8'],
-    ['squat-top', 'ATG squat · top set', 1, '2–3', 'top'],
-    ['squat-back', 'ATG squat · back-offs', 2, '4–6', '7–8'],
-  ],
-  tue: [
-    ['pull-top', 'Weighted pull-up · top set', 1, '2–3', 'top'],
-    ['pull-triple', 'Weighted pull-up · heavy back-off', 1, '3', '7–8'],
-    ['pull-back', 'Weighted pull-up · moderate back-offs', 3, '5–6', '7–8'],
-  ],
-  thu: [['dip', 'Weighted dip', 2, '5–8', '7–8'], ['pull', 'Weighted pull-up', 2, '5–8', '7–8'],
-    ['squat', 'ATG squat', 3, '4–6', '7']],
-  sat: [['dip', 'Weighted dip', 3, '5–8', '7'], ['pull', 'Neutral-grip weighted pull-up', 2, '5–8', '7']],
-};
+export function validateSaturday(block) {
+  if (block.template === 1 || ['all','none'].includes(block.saturday)) return;
+  const anchor = block.saturdayAnchor;
+  const day = dateNumber(anchor);
+  if (!Number.isInteger(day) || plusDays(anchor,0) !== anchor ||
+    new Date(day * DAY_MS).getUTCDay() !== 6) throw Error('Choose a Saturday when you are available to anchor the two-week rotation.');
+}
 
 export function weekPlan(block, week) {
   const base = block.template === 1
     ? { title: WEEKS[Math.min(week, 6) - 1][0], target: WEEKS[Math.min(week, 6) - 1][2].replace(/^(Top |RPE )/, '') }
-    : { title: week >= 6 ? 'Recovery review' : 'Heavy top sets', target: topTargets[Math.min(week, 5) - 1] };
+    : { title: 'Block 2 training', target: '7.5–9' };
   return { ...base, recovery: 'continue', ...block.weeks[week] };
 }
 
@@ -80,30 +86,39 @@ export function session(program, block, week, day) {
   const phase = weekPlan(block, week);
   const preferences = block.weeks[week] ?? {};
   const b1 = block.template === 1;
-  const saturday = block.saturday;
-  const available = saturday === 'all' || saturday === (week % 2 ? 'odd' : 'even');
+  const available = saturdayAvailable(block, week);
   const off = day === 'sat' && !available;
   const climbingDay = preferences.climb ?? (b1 ? program.legacy.climbingByWeek?.[week] ?? 'sat' : available ? 'sat' : 'fri');
   const climb = !off && climbingDay === day;
-  const accessoryWeek = Math.min(week, b1 ? 6 : 5);
-  let rows = legacyRows(program.legacy, accessoryWeek, day, climb);
-  if (!b1) {
-    const main = (blockTwoMain[day] ?? []).map(([id, name, sets, reps, effort]) => ({
-      id, name, group: 'main', sets, reps, weight: '', rpe: effort === 'top' ? phase.target : effort, unit: 'reps',
-    }));
-    rows = [...main, ...rows.filter(e => e.group !== 'main').map(e => ({ ...e, weight: '' }))];
-  } else if (preferences.target) {
+  let rows = b1 ? legacyRows(program.legacy, Math.min(week,6), day, climb)
+    : blockTwoRows(day, phase.target, climb);
+  if (b1 && preferences.target) {
     rows = rows.map(e => e.group === 'main' && (e.id.endsWith('-top') || !rows.some(r => r.id.endsWith('-top')))
       ? { ...e, rpe: phase.target } : e);
   }
   const key = week + '|' + day;
   rows = [...rows, ...(block.extra[key] ?? [])].map(e => ({ ...e, ...block.edits[key + '|' + e.id] }));
-  if (phase.recovery === 'deload') rows = rows.filter(e => !(e.group === 'grip' && !['wristext'].includes(e.id))).map(e => {
+  if (b1 && phase.recovery === 'deload') rows = rows.filter(e => !(e.group === 'grip' && !['wristext'].includes(e.id))).map(e => {
     if (e.group === 'warmup') return e;
     const sets = parseInt(e.sets, 10);
     return { ...e, sets: Number.isFinite(sets) ? Math.max(1, Math.ceil(sets / 2)) : '1',
       rpe: '≤6', weight: '', optional: e.group !== 'main' };
   });
-  const title = off ? 'Weekend away · rest' : rows.some(e => !e.hidden) ? DAYS[day]?.title ?? 'Training session' : climb ? 'Optional bouldering' : 'Rest';
-  return { title, off, climb, optional: !b1 && day === 'sat', rows: off ? [] : rows, phase };
+  const adjustment = b1 ? 'normal' : (preferences.sessions?.[day] ?? 'normal');
+  if (!b1) {
+    rows = rows.map(e => {
+      if (e.id === 'bouldering') return e;
+      const full = phase.recovery === 'deload';
+      const partial = phase.recovery === 'partial' && (e.group === phase.deloadGroup || phase.deloadGroup === 'legs' && ['squat','squat-top','squat-back','rdl','hamcurl','legext','bulgarian','calves','box-jump'].includes(e.id));
+      if (!full && !partial && phase.recovery !== 'reduced' && adjustment !== 'reduced') return e;
+      if ((full || partial) && e.id === 'box-jump') return { ...e, hidden:true };
+      return { ...e, sets:Math.max(1, Math.ceil((parseInt(e.sets,10) || 1) / 2)),
+        ...(full || partial ? {rpe:'≤6',weight:''} : {}) };
+    });
+  }
+  const visible = rows.some(e => !e.hidden);
+  const title = adjustment === 'skip' ? 'Session skipped' : off ? 'Weekend away · rest' :
+    visible ? (b1 ? DAYS[day]?.title : titles[day]) ?? 'Training session' : climb ? 'Optional bouldering' : 'Rest';
+  return { title, off, climb:climb && adjustment !== 'skip', optional: !b1 && day === 'sat', rows: off || adjustment === 'skip' ? [] : rows,
+    phase, adjustment, b1, review: !b1 && week % 2 === 0 };
 }

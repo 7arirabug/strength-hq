@@ -14,9 +14,11 @@ A private, mobile-first toolkit for training prescriptions, squat video review a
 
 Block 1 uses the existing Strength HQ program for November 16–December 27, 2026, including accessory targets, peak/deload weeks, custom exercises, hidden slots, substitutions and stored loads. The toolkit reads the existing settings when it first creates an editable program.
 
-Block 2 starts on the next Monday, December 28, 2026. Its initial duration is six weeks. Monday has heavy dips and ATG squats, Tuesday has the pull-up top set, heavy triple and moderate back-offs, and Thursday has the second dip, pull-up and squat exposures. Block 1 supplies accessory prescriptions. Saturday adds optional volume, forearms, grip and recreational climbing. Its default availability is odd weeks. Change the parity or skip Saturdays under **Block schedule**. Friday can be selected for optional bouldering under **Week progression & recovery**. There is no need to make up missed Saturday work.
+Block 2 uses four weekday sessions with optional push/pull volume and climbing on alternate Saturdays. It opens as a draft. In **Program → Block 2 → Block schedule**, select the first Monday, check **Confirm this block’s starting date**, and save. Use **An available Saturday** to anchor the two-week rotation to your calendar. Changing the first Monday leaves that Saturday anchor in place. Friday bouldering is optional during weekends away.
 
-The heavy top-set targets are 7, 7.5–8, 8, 8–8.5 and 8.5–9. Week 6 defaults to continuing the last target with reduced week-5 accessory volume. Choose **Assess strength** or **Deload** according to recovery. The supplied squat rep ranges and moderate loads’ RPE targets are editable defaults. Block 2 starts with empty load fields. Bench press is never inserted automatically. Blocks can run for 1–52 weeks and must begin on a Monday without overlapping. Extending a template repeats its last weekly prescription until you edit it.
+Plan for six to eight weeks, then extend if progress and recovery support it. Heavy top sets target RPE 7.5–9 by default. See **Block 2 goals and progression** for load guidance, accessory progression and weekly volume. Use **Week progression & recovery** for a reduced week, a strength assessment, a group-specific partial deload, a full deload, or an adjustment to the selected day. Review training and readiness every two weeks.
+
+Block 2’s **Log set** action can record actual load, reps or time, and RPE on this device. These entries are stored separately from the prior diary and appear in the raw keys of a Strength HQ backup. Import program settings restores prescriptions only. Existing program overrides and historical records remain in their original storage.
 
 ## Data migration
 

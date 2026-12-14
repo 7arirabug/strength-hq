@@ -1,4 +1,4 @@
-import { initialProgram, validateDates, days } from './program.js';
+import { initialProgram, validateDates, validateSaturday, days, recoveryModes } from './program.js';
 
 const object = value => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 function requireValue(condition) {
@@ -38,11 +38,12 @@ export function restoreProgram(archive) {
   const ids = new Set();
   for (const b of p.blocks) {
     requireValue(object(b) && typeof b.id === 'string' && !ids.has(b.id) && typeof b.name === 'string' && b.name.trim()
-      && [1,2].includes(b.template) && ['all','odd','even','none'].includes(b.saturday)
+      && [1,2].includes(b.template) && ['all','odd','even','alternate','none'].includes(b.saturday)
       && object(b.weeks) && object(b.extra) && object(b.edits));
     ids.add(b.id);
     validateDates(p.blocks,b);
-    for (const w of Object.values(b.weeks)) requireValue(object(w) && (!w.recovery || ['continue','assess','deload'].includes(w.recovery)));
+    if (b.saturdayAnchor) validateSaturday(b);
+    for (const w of Object.values(b.weeks)) requireValue(object(w) && (!w.recovery || recoveryModes.some(([key]) => key === w.recovery)));
     Object.values(b.edits).forEach(e=>checkRow(e,false));
     Object.values(b.extra).forEach(rows => {
       requireValue(Array.isArray(rows));
