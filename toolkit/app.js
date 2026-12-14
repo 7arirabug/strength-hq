@@ -9,15 +9,17 @@ const themeKey = 'strength-hq-toolkit-theme';
 let savedRaw, program, canSave = false, previousBw = '';
 try {
   savedRaw = localStorage.getItem(programKey);
-  const oldConfig = JSON.parse(localStorage.getItem(legacyKeys.block1Settings) || localStorage.getItem(legacyKeys.previousBlock1Settings) || '{}');
-  previousBw = oldConfig?.bodyweight ?? '';
-  program = savedRaw ? JSON.parse(savedRaw) : initialProgram(oldConfig || {});
-  if (program?.version !== 1 || !program.blocks?.length || !program.legacy) throw Error('Unknown program format');
+  const parsed = savedRaw ? JSON.parse(savedRaw) : null;
+  program = parsed ? restoreProgram({app:'Strength HQ',program:parsed}) : initialProgram();
   canSave = true;
 } catch {
   program = initialProgram();
   message('Saved data could not be read. You can export the original records from Program.');
 }
+try {
+  const prior = localStorage.getItem(legacyKeys.block1Settings) || localStorage.getItem(legacyKeys.previousBlock1Settings);
+  previousBw = JSON.parse(prior || '{}')?.bodyweight ?? '';
+} catch { /* Older calculator defaults are optional. */ }
 function commit(fn) {
   if (!canSave) throw Error('Storage unavailable or unreadable. Export your data before editing.');
   if (localStorage.getItem(programKey) !== savedRaw) throw Error('Another tab changed this program. Reload before editing.');
