@@ -31,7 +31,7 @@ async function smoke() {
     const archive = JSON.parse(await fs.readFile(await (await downloading).path(),'utf8'));
     assert.equal(archive.block1Records[0].id,'prior');
     await p.locator('[name=block]').selectOption('block2');
-    assert.match(await text('#editor'),/ATG squat · back-offs/);
+    assert.match(await text('#editor'),/Below-parallel barbell squat · back-offs/);
     await p.locator('[data-edit=dip-top]').click();
     await p.locator('dialog[open] [name=weight]').fill('32.5');
     await p.locator('dialog[open] [name=note]').fill('Pause before the first rep.');

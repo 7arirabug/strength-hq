@@ -71,3 +71,4 @@ body { padding-bottom: env(safe-area-inset-bottom); }
   .hq-head-inner { padding-top: max(9px, env(safe-area-inset-top)); }
   html { scroll-padding-top: 110px; }
 }
+.rx-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; max-width: 90px; }
