@@ -1,23 +1,16 @@
-import { calendar, days, dayNames, localDate, newBlock, plusDays, session, validateDates, weekPlan, validateSaturday, saturdayAnchor, isScheduled, recoveryModes, saturdayAvailable } from './program.js';
-import { progression } from './block-two.js';
-import { blockTwoResults, recordBlockTwoSet } from './block-two-log.js';
-import { GROUPS } from './block-one.js';
+import { calendar, days, dayNames, localDate, nextBlock, plusDays, session, validateDates, weekPlan, validateSaturday, saturdayAnchor, isScheduled, recoveryModes, saturdayAvailable } from './program.js';
+import { progression, targetVolume, exerciseIdentity, deloadGroups, exerciseGroups as GROUPS } from './block-two.js';
+import { blockTwoResults, recordBlockTwoSet, exerciseHistory, personalBest } from './block-two-log.js';
 import { byId, escape as h, field, message, select } from './ui.js';
 
 const button = (label, action) => '<button type="button" class="button secondary small" data-action="' + action + '">' + h(label) + '</button>';
 const save = '<button class="button primary small">Save changes</button>';
 const dayOptions = days.map((d,i) => [d,dayNames[i]]);
-const routineNote = {
-  mon: 'Heavy dips and ATG squats first. Rest 3–5 minutes between heavy sets.',
-  tue: 'Start with weighted pull-ups. Do grippers before hangs and pinches, after pulling accessories.',
-  thu: 'Keep the second dip and pull-up exposures moderate. Reduce optional grip work when climbing.',
-  sat: 'Keep volume recoverable before Monday. Reduce grippers and pinches after hard climbing.',
-};
 function sessionNotes(s, day) {
   const notes = [];
-  if (s.rows.length && s.b1) notes.push(routineNote[day] || 'Use the prescribed effort for working sets.');
-  if (s.rows.length && !s.b1) {
-    if (day === 'tue') notes.push('Prioritize pull-ups and dead hangs. Reduce grip volume if it interferes with pull-up progression.');
+  if (s.rows.length) {
+    if (s.phase.introductory) notes.push('Introductory targets. Keep new accessories at RPE 7–8 and adjust volume to recovery.');
+    if (day === 'tue') notes.push('Prioritize pull-ups and dead hangs. If grip fatigue affects pull-ups, reduce carries first, then moderate grippers, secondary finger and thumb work, and other grip sets as needed. Moderate pull-up back-offs can drop to two sets.');
     if (day === 'thu') notes.push('Reduce or skip finger curls, Thumb War and optional grippers before next-day climbing or when forearms are fatigued.');
     if (day === 'fri') notes.push('General warm-up first, then box jumps before squats if the knee tolerates them.');
   }
@@ -32,11 +25,11 @@ function sessionNotes(s, day) {
   return notes.map(text => '<p>' + h(text) + '</p>').join('');
 }
 function exerciseList(rows, editor = false, log = false) {
-  return Object.entries(GROUPS).map(([group,label]) => {
-    const list = rows.filter(e => (e.group === group || (group === 'support' && !(e.group in GROUPS))) && (editor || !e.hidden));
+  return [['gym','Gym'],['home','Home']].map(([location,label]) => {
+    const list = rows.filter(e => (e.location ?? 'gym') === location && (editor || !e.hidden));
     if (!list.length) return '';
     return '<section class="rx-group"><h3>' + label + '</h3>' + list.map(e => {
-      const flags = [e.location === 'home' ? 'Home' : '', e.optional ? 'Optional' : '', e.hidden ? 'Hidden this week' : ''].filter(Boolean);
+      const flags = [e.location === 'home' ? 'Home' : '', e.optional ? 'Optional' : '', e.hidden ? 'Disabled this week' : ''].filter(Boolean);
       const effort = /^[\d≤]/.test(e.rpe) ? 'RPE ' + e.rpe : e.rpe;
       const qty = e.unit === 'sec' && !/sec/i.test(e.reps) ? e.reps + ' sec' : e.reps;
       return '<div class="rx"><div><strong>' + h(e.name) + '</strong><small>' + h(flags.join(' · ')) + '</small>' + (e.note ? '<details class="rx-note"><summary>Technique note</summary><p>' + h(e.note) + '</p></details>' : '') + '</div><div class="dose"><b>' + h(e.sets) + ' × ' + h(qty) + '</b><small>' + h(effort) + (e.weight !== '' && e.weight != null ? ' · ' + h(e.weight) + ' kg' : '') + '</small></div>'
@@ -56,6 +49,17 @@ export function planner(getProgram, commit) {
   const logs = document.createElement('dialog');
   document.body.append(logs);
   byId('top-set-guide').innerHTML = progression.map(([label,action]) => '<dt>' + h(label) + '</dt><dd>' + h(action) + '</dd>').join('');
+  const volume = targetVolume();
+  const table = (labels,rows) => '<table class="comparison-table"><thead><tr>'
+    + labels.map(label=>'<th scope="col">' + h(label) + '</th>').join('')
+    + '</tr></thead><tbody>' + rows.map(([label,...counts])=>'<tr><th scope="row">' + h(label) + '</th>'
+      + counts.map(count=>'<td>' + h(count) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+  const total = volume.daily.slice(0,4).reduce(([gym,home,jumps],[,g,h,j])=>[gym+g,home+h,jumps+j],[0,0,0]);
+  byId('target-volume').innerHTML = table(['Day','Gym','Home','Jumps'],[
+    ...volume.daily.map(([day,...counts])=>[dayNames[days.indexOf(day)] + (day === 'sat' ? ' (optional)' : ''),...counts]),
+    ['Weekday total',...total],
+  ]) + '<p>' + (total[0]+total[1]) + ' standard weekday working sets.</p>'
+    + table(['Muscle or function','Week away','Week home'],volume.muscles);
   const defaultClimb = (block, week) => saturdayAvailable(block,week) ? 'sat' : 'fri';
   const title = b => b.name + ' · Week ' + week;
   let editRow;
@@ -71,13 +75,13 @@ export function planner(getProgram, commit) {
       return;
     }
     const {block, week:w, day:d} = current;
-    const s = session(program, block, w, d);
+    const s = session(block, w, d);
     target.innerHTML = '<p class="kicker">' + h(date) + '</p><h1>' + h(s.title) + '</h1><p class="lead">' + h(block.name) + ' · Week ' + w + ' of ' + block.duration + ' · ' + h(s.phase.title) + '</p>'
       + (s.rows.length ? '<p class="warm-note">Warm up with easy movement, then 2–3 short ramp sets for your first heavy lift. <a href="#tools" id="warm-link">Calculate warm-ups</a></p>' : '')
-      + exerciseList(s.rows,false,!s.b1) + '<div class="notes">' + sessionNotes(s, d) + '</div><a class="button secondary small" href="#program" id="today-program">View this week</a>';
+      + exerciseList(s.rows,false,true) + '<div class="notes">' + sessionNotes(s, d) + '</div><a class="button secondary small" href="#program" id="today-program">View this week</a>';
     target.onclick = event => {
       const row = s.rows.find(e => e.id === event.target.closest('[data-log]')?.dataset.log);
-      if (row) showLog(block,iso,row);
+      if (row) showLog(block,iso,d,row);
     };
     byId('today-program').onclick = () => { id = block.id; week = w; day = d; };
     if (byId('warm-link')) byId('warm-link').onclick = () => {
@@ -91,30 +95,27 @@ export function planner(getProgram, commit) {
     const block = program.blocks.find(b => b.id === id) || program.blocks[0];
     id = block.id;
     week = Math.min(week, block.duration);
-    const s = session(program, block, week, day);
+    const s = session(block, week, day);
     const weeks = Array.from({length:block.duration}, (_,i) => [i+1, 'Week ' + (i+1)]);
-    const climbingDays = block.template === 1 ? [['thu','Thursday'],['sat','Saturday']] : [['fri','Friday'],['sat','Saturday']];
+    const climbingDays = [['fri','Friday'], ...(saturdayAvailable(block,week) ? [['sat','Saturday']] : [])];
     const pref = block.weeks[week] ?? {};
-    const b1 = block.template === 1;
     const date = plusDays(block.start,(week-1)*7 + days.indexOf(day));
-    const climb = pref.climb ?? (block.template === 1 ? program.legacy.climbingByWeek?.[week] ?? 'sat' : saturdayAvailable(block,week) ? 'sat' : 'fri');
-    byId('block-guide').hidden = !b1;
-    byId('block-two-guide').hidden = b1;
-    editor.innerHTML = '<h1>Program</h1><div class="filters">' + select('Block','block',program.blocks.map(b=>[b.id,b.name]),id) + select('Week','week',weeks,week) + select('Day','day',dayOptions,day) + '</div>'
-      + '<p class="kicker">' + h(title(block)) + ' · ' + date + (isScheduled(block) ? '' : ' · Start awaiting confirmation') + '</p><h2>' + h(s.title) + '</h2>'
+    const climb = pref.climb === 'sat' && !saturdayAvailable(block,week) ? 'fri' : pref.climb ?? defaultClimb(block,week);
+    editor.innerHTML = '<h1>Program</h1><div class="filters">' + (program.blocks.length > 1 ? select('Block','block',program.blocks.map(b=>[b.id,b.name]),id) : '') + select('Week','week',weeks,week) + select('Day','day',dayOptions,day) + '</div>'
+      + '<p class="kicker">' + h(title(block)) + ' · ' + date + (saturdayAvailable(block,week) ? ' · Week A (home)' : ' · Week B (away)') + (isScheduled(block) ? '' : ' · Start awaiting confirmation') + '</p><h2>' + h(s.title) + '</h2>'
       + '<div class="notes">' + sessionNotes(s,day) + '</div>'
-      + exerciseList(s.rows,true,!b1 && isScheduled(block)) + (!s.off && s.adjustment !== 'skip' ? button('Add exercise this day','add-exercise') : '')
+      + exerciseList(s.rows,true,isScheduled(block)) + (!s.off && s.adjustment !== 'skip' ? button('Add exercise this day','add-exercise') : '')
       + '<details><summary>Week progression & recovery</summary><form id="week-settings" class="fields">'
       + field('Week focus','title',s.phase.title,'required maxlength="60"') + field('Heavy-set target RPE','target',s.phase.target,'required maxlength="20"')
-      + select('Recovery plan','recovery',b1 ? [['continue','Continue'],['assess','Assess strength'],['deload','Deload']] : recoveryModes,s.phase.recovery)
-      + (b1 ? '' : select('Group for partial deload','deloadGroup',[['grip','Grip and forearms'],['legs','Lower body'],['main','Main lifts'],['support','Accessories']],pref.deloadGroup ?? 'grip')
+      + select('Recovery plan','recovery',recoveryModes,s.phase.recovery)
+      + (select('Group for partial deload','deloadGroup',deloadGroups,pref.deloadGroup ?? 'grip')
         + select(dayNames[days.indexOf(day)] + ' session','sessionAdjustment',[['normal','Normal'],['reduced','Reduced sets'],['skip','Skip this session']],pref.sessions?.[day] ?? 'normal'))
+      + '<label class="check-line"><input type="checkbox" name="introductory"' + (s.phase.introductory ? ' checked' : '') + '> Use introductory targets this week</label>'
       + select('Optional bouldering','climb',[['none','Skip this week'],...climbingDays],climb) + save + '</form></details>'
       + '<details><summary>Block schedule</summary><form id="block-settings" class="fields">'
-      + field('Block name','name',block.name,'required maxlength="60"') + field('First Monday','start',block.start,'type="date" required')
+      + (id === 'block2' ? '' : field('Block name','name',block.name,'required maxlength="60"')) + field('First Monday','start',block.start,'type="date" required')
       + field('Duration in weeks','duration',block.duration,'type="number" min="1" max="52" required')
-      + (b1 ? select('Saturday availability','saturday',[['all','Every week'],['odd','Odd weeks only'],['even','Even weeks only'],['none','No Saturdays']],block.saturday)
-        : select('Saturday availability','saturday',[['all','Every week'],['alternate','Every other Saturday'],['none','No Saturdays']],['all','none'].includes(block.saturday) ? block.saturday : 'alternate')
+      + (select('Saturday availability','saturday',[['all','Every week'],['alternate','Every other Saturday'],['none','No Saturdays']],['all','none'].includes(block.saturday) ? block.saturday : 'alternate')
         + field('An available Saturday','saturdayAnchor',saturdayAnchor(block),'type="date"')
         + '<label class="check-line"><input type="checkbox" name="confirmed"' + (isScheduled(block) ? ' checked' : '') + '> Confirm this block’s starting date</label>')
       + save + '</form><p>Shortening a block keeps later edits available if you extend it again.</p>' + button('Add another block','add-block') + '</details>';
@@ -139,21 +140,17 @@ export function planner(getProgram, commit) {
       const block = program.blocks.find(b => b.id === id);
       if (form.id === 'block-settings') {
         const candidate = { ...block,...data, duration:Number(data.duration) };
-        if (block.template !== 1) {
-          candidate.confirmed = Boolean(data.confirmed);
-          validateSaturday(candidate);
-        }
+        candidate.confirmed = Boolean(data.confirmed);
+        validateSaturday(candidate);
         validateDates(program.blocks,candidate);
         Object.assign(block,candidate);
       } else {
         const old = weekPlan(block,week);
-        // Keep individual Block 1 exercise targets when editing only recovery or climbing.
         if (old.target === data.target && !block.weeks[week]?.target) delete data.target;
-        if (block.template !== 1) {
-          data.sessions = { ...block.weeks[week]?.sessions, [day]:data.sessionAdjustment };
-          delete data.sessionAdjustment;
-          if (data.climb === defaultClimb(block,week) && !block.weeks[week]?.climb) delete data.climb;
-        }
+        data.introductory = Boolean(data.introductory);
+        data.sessions = { ...block.weeks[week]?.sessions, [day]:data.sessionAdjustment };
+        delete data.sessionAdjustment;
+        if (data.climb === defaultClimb(block,week) && !block.weeks[week]?.climb) delete data.climb;
         block.weeks[week] = { ...block.weeks[week], ...data };
       }
     },'Program saved on this device.');
@@ -164,27 +161,37 @@ export function planner(getProgram, commit) {
     const program = getProgram(), block = program.blocks.find(b => b.id === id);
     if (b.dataset.action === 'add-block') {
       const last = [...program.blocks].sort((a,b) => a.start.localeCompare(b.start)).at(-1);
-      const next = newBlock(crypto.randomUUID(), 'Block ' + (program.blocks.length + 1), plusDays(last.start,last.duration*7));
+      const next = nextBlock(crypto.randomUUID(),last,program.blocks.length + 2);
       if (change(p => p.blocks.push(next),'New block added using the Block 2 template.')) { id = next.id; week = 1; day = 'mon'; showProgram(); editor.querySelector('#block-settings').closest('details').open = true; }
       return;
     }
     if (b.dataset.log) {
-      const row = session(program,block,week,day).rows.find(e => e.id === b.dataset.log);
-      if (row && isScheduled(block)) showLog(block,plusDays(block.start,(week-1)*7+days.indexOf(day)),row);
+      const row = session(block,week,day).rows.find(e => e.id === b.dataset.log);
+      if (row && isScheduled(block)) showLog(block,plusDays(block.start,(week-1)*7+days.indexOf(day)),day,row);
       return;
     }
     if (!b.dataset.edit && b.dataset.action !== 'add-exercise') return;
     // Edit the underlying prescription so a temporary deload never replaces its targets.
-    const normal = { ...block, weeks: { ...block.weeks, [week]: { ...block.weeks[week], recovery: 'continue' } } };
-    editRow = session(program,normal,week,day).rows.find(e => e.id === b.dataset.edit);
+    const normal = { ...block, weeks: { ...block.weeks, [week]: { ...block.weeks[week], recovery: 'continue', sessions:{} } } };
+    editRow = session(normal,week,day).rows.find(e => e.id === b.dataset.edit);
     const e = editRow || {name:'',sets:'',reps:'',rpe:'',weight:'',note:''};
+    const variants = e.options?.length > 1 ? e.options : null;
     dialog.innerHTML = '<form class="exercise-form"><h2>' + (editRow ? 'Edit prescription' : 'Add exercise') + '</h2><p>' + h(title(block)) + ' · ' + h(dayNames[days.indexOf(day)]) + '</p><div class="fields">'
+      + (variants ? select('Exercise alternative','variant',variants.map(option=>[option.variant ?? '',option.name]),e.variant ?? '') : '')
       + field('Exercise or substitution','name',e.name,'required maxlength="90"') + field('Working sets','sets',e.sets,'required maxlength="20"')
       + field('Repetitions or duration','reps',e.reps,'required maxlength="35"') + field('Target RPE / effort','rpe',e.rpe,'required maxlength="45"')
-      + (block.template === 1 ? '' : select('Location','location',[['gym','Gym'],['home','Home']],e.location ?? 'gym')
+      + (select('Location','location',[['gym','Gym'],['home','Home']],e.location ?? 'gym')
         + select('Log by','unit',[['reps','Repetitions'],['sec','Duration (seconds)'],['min','Duration (minutes)'],['either','Repetitions or duration']],e.unit ?? 'reps'))
-      + field('Target weight (kg, optional)','weight',e.weight,'type="number" step="any"') + select('Group','group',Object.entries(GROUPS),e.group || 'support')
+      + field('Starting weight for this exercise (kg)','startingWeight',
+        block.startingWeights?.[[day,e.id,e.variant ?? ''].join('|')],'type="number" step="any"')
+      + field('This week’s weight (kg, optional)','weight',block.edits[[week,day,e.id].join('|')]?.weight ?? '','type="number" step="any"') + select('Group','group',Object.entries(GROUPS),e.group || 'support')
       + field('Technique or recovery note','note',e.note,'maxlength="400"') + '</div><label class="check-line"><input name="optional" type="checkbox"' + (e.optional?' checked':'') + '> Optional exercise</label><label class="check-line"><input name="hidden" type="checkbox"' + (e.hidden?' checked':'') + '> Hide this prescription on Today</label><div class="dialog-actions">' + button('Cancel','cancel') + save + '</div></form>';
+    const form = dialog.querySelector('form');
+    if (variants) form.elements.variant.onchange = () => {
+      const option = variants.find(item => (item.variant ?? '') === form.elements.variant.value);
+      for (const key of ['name','sets','reps','rpe','unit','note','weight']) form.elements[key].value = option[key] ?? '';
+      form.elements.startingWeight.value = block.startingWeights?.[[day,e.id,option.variant ?? ''].join('|')] ?? '';
+    };
     dialog.querySelector('[data-action=cancel]').onclick = () => dialog.close();
     dialog.showModal();
   };
@@ -194,43 +201,88 @@ export function planner(getProgram, commit) {
     data.hidden = Boolean(data.hidden); data.optional = Boolean(data.optional);
     const saved = change(program => {
       const block = program.blocks.find(b => b.id === id), key = [week,day].join('|');
-      if (editRow) block.edits[key+'|'+editRow.id] = data;
-      else (block.extra[key] ??= []).push({ ...data, id:crypto.randomUUID(), unit:data.unit ?? 'reps' });
+      const exerciseId = editRow?.id ?? crypto.randomUUID();
+      const startingKey = [day,exerciseId,data.variant ?? ''].join('|');
+      if (data.startingWeight !== '') (block.startingWeights ??= {})[startingKey] = data.startingWeight;
+      else if (block.startingWeights) delete block.startingWeights[startingKey];
+      delete data.startingWeight;
+      if (data.weight === '') delete data.weight;
+      if (editRow) {
+        const preset = editRow.options.find(option => (option.variant ?? '') === (data.variant ?? ''));
+        if (preset && data.name.trim() !== preset.name && data.name.trim() !== editRow.name)
+          data.customExercise = data.name.trim().toLowerCase();
+        else if (preset && data.name.trim() !== preset.name) data.customExercise = editRow.customExercise;
+        if (preset) for (const field of ['name','sets','reps','rpe','unit','note','group','optional','hidden','location']) {
+          if (String(data[field] ?? '') === String(preset[field] ?? '')) delete data[field];
+        }
+        block.edits[key+'|'+exerciseId] = data;
+      }
+      else (block.extra[key] ??= []).push({ ...data, id:exerciseId });
     }, 'Prescription saved.');
     if (saved) dialog.close();
   };
-  function showLog(block, date, row) {
-    const slot = [block.id,date,row.id].join('|');
+  function showLog(block, date, trainingDay, row) {
+    const exercise = exerciseIdentity(trainingDay,row);
+    const slot = [block.id,date,row.customExercise ? exercise : row.variant || row.id].join('|');
     const unit = row.unit ?? 'reps';
+    const weighted = /^(dip|pronated-pull-up|neutral-pull-up)$/.test(exercise);
+    const externalLoad = weighted || row.id === 'hang';
+    const hands = /per hand/i.test(row.reps) || row.variant === 'one-arm-hang';
     const numeric = (label,name,min,step) => field(label,name,'','type="number" min="' + min + '" step="' + step + '" inputmode="decimal"');
-    function listResults() {
-      const list = logs.querySelector('[data-results]');
-      list.replaceChildren(...blockTwoResults(localStorage,slot).map(result => {
-        const item = document.createElement('li');
-        const parts = [];
-        if (result.weight != null) parts.push(result.weight + ' kg');
-        if (result.reps) parts.push(result.reps + ' reps');
-        if (result.duration) parts.push(result.duration + (result.durationUnit === 'min' ? ' min' : ' sec'));
-        if (result.effort) parts.push('RPE ' + result.effort);
-        item.textContent = parts.join(' · ');
-        return item;
-      }));
-    }
+    const describe = result => [
+      result.side, result.weight != null ? result.weight + ' kg' : '',
+      result.reps ? result.reps + ' reps' : '',
+      result.duration ? result.duration + (result.durationUnit === 'min' ? ' min' : ' sec') : '',
+      result.effort ? 'RPE ' + result.effort : '',
+      weighted && result.bodyweight ? (Math.round((result.bodyweight + (result.weight ?? 0))*100)/100) + ' kg total' : '',
+      result.note,
+    ].filter(Boolean).join(' · ');
     logs.innerHTML = '<form class="exercise-form"><h2>' + h(row.name) + '</h2><p>' + h(date) + ' · Actual performance</p><ul data-results></ul><div class="fields">'
-      + numeric('Weight (kg)','weight',0,'any')
+      + numeric(externalLoad ? 'Added weight (kg)' : row.id === 'farmer' ? 'Weight per hand (kg)' : 'Weight (kg)','weight',weighted ? -500 : 0,'any')
+      + (weighted || row.id === 'hang' ? numeric('Bodyweight (kg)','bodyweight',1,'any') : '')
       + (['reps','either'].includes(unit) ? numeric('Repetitions','reps',1,1) : '')
       + (unit !== 'reps' ? numeric(unit === 'min' ? 'Duration (minutes)' : 'Duration (seconds)','duration',1,'any') : '')
-      + numeric('Actual RPE','effort',1,'any') + '</div><div class="dialog-actions">' + button('Close','close')
-      + '<button class="button primary small">Log set</button></div><p role="status"></p></form>';
+      + (hands ? select('Hand','side',[['','Both or unspecified'],['left','Left'],['right','Right']],'') : '')
+      + numeric('Actual RPE','effort',1,'any') + field('Exercise notes','note','','maxlength="500"')
+      + '</div><div class="dialog-actions">' + button('Close','close')
+      + '<button class="button primary small" type="submit">Log set</button></div><p role="status"></p>'
+      + '<details><summary>Exercise history and best loads</summary><ul data-history></ul></details></form>';
     const form = logs.querySelector('form');
+    const status = form.querySelector('[role=status]');
+    const submit = form.querySelector('[type=submit]');
+    let editing;
+    function listResults() {
+      const current = blockTwoResults(localStorage,slot);
+      form.querySelector('[data-results]').innerHTML = current.map((result,index) =>
+        '<li>' + h(describe(result)) + ' <button type="button" class="edit" data-set="' + index + '">Edit set</button></li>').join('');
+      const history = exerciseHistory(localStorage,exercise);
+      form.querySelector('[data-history]').innerHTML = history.slice(0,20).map(result => {
+        const best = personalBest(history,result.reps,result.side);
+        const mark = result.reps && best?.weight === result.weight ? ' · Best load for ' + result.reps + ' reps' : '';
+        return '<li>' + h(result.date + ' · ' + describe(result) + mark) + '</li>';
+      }).join('');
+    }
+    form.querySelector('[data-results]').onclick = event => {
+      const edit = event.target.closest('[data-set]');
+      if (!edit) return;
+      editing = Number(edit.dataset.set);
+      const result = blockTwoResults(localStorage,slot)[editing];
+      for (const element of form.elements) if (element.name) element.value = result[element.name] ?? '';
+      submit.textContent = 'Save set changes';
+    };
     form.querySelector('[data-action=close]').onclick = () => logs.close();
     form.onsubmit = event => {
       event.preventDefault();
-      const status = form.querySelector('[role=status]');
-      try { recordBlockTwoSet(localStorage,slot,Object.fromEntries(new FormData(form)),unit); form.reset(); listResults(); status.textContent = 'Set saved on this device.'; }
-      catch (error) { status.textContent = error.message; }
+      try {
+        recordBlockTwoSet(localStorage,slot,Object.fromEntries(new FormData(form)),unit,exercise,editing);
+        editing = undefined;
+        submit.textContent = 'Log set';
+        form.reset();
+        listResults();
+        status.textContent = 'Set saved on this device.';
+      } catch (error) { status.textContent = error.message; }
     };
-    try { listResults(); } catch { form.querySelector('[role=status]').textContent = 'Saved sets could not be read.'; }
+    try { listResults(); } catch { status.textContent = 'Saved sets could not be read.'; }
     logs.showModal();
   }
   return { showProgram, showToday };

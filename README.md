@@ -12,18 +12,16 @@ A private, mobile-first toolkit for training prescriptions, squat video review a
 
 ## Programming decisions
 
-Block 1 uses the existing Strength HQ program for November 16–December 27, 2026, including accessory targets, peak/deload weeks, custom exercises, hidden slots, substitutions and stored loads. The toolkit reads the existing settings when it first creates an editable program.
-
 Block 2 uses four weekday sessions with optional push/pull volume and climbing on alternate Saturdays. It opens as a draft. In **Program → Block 2 → Block schedule**, select the first Monday, check **Confirm this block’s starting date**, and save. Use **An available Saturday** to anchor the two-week rotation to your calendar. Changing the first Monday leaves that Saturday anchor in place. Friday bouldering is optional during weekends away.
 
-Plan for six to eight weeks, then extend if progress and recovery support it. Heavy top sets target RPE 7.5–9 by default. See **Block 2 goals and progression** for load guidance, accessory progression and weekly volume. Use **Week progression & recovery** for a reduced week, a strength assessment, a group-specific partial deload, a full deload, or an adjustment to the selected day. Review training and readiness every two weeks.
+Plan for six to eight weeks, then extend if progress and recovery support it. The first two weeks default to introductory targets, including two RDL sets and heavy top sets at RPE 7.5–8.5. Later weeks default to RPE 7.5–9. Adjust introductory targets and volume week by week. See **Block 2 goals and progression** for load guidance, accessory progression and weekly volume. Use **Week progression & recovery** for a reduced week, a strength assessment, a group-specific partial deload, a full deload, or an adjustment to the selected day. Review training and readiness every two weeks.
 
-Block 2’s **Log set** action can record actual load, reps or time, and RPE on this device. These entries are stored separately from the prior diary and appear in the raw keys of a Strength HQ backup. Import program settings restores prescriptions only. Existing program overrides and historical records remain in their original storage.
+In **Edit**, choose a listed alternative, enter a starting load used across the block, or override that load for the selected week. **Log set** records actual load, reps or time, RPE, and applicable hand and bodyweight data. The log shows exercise-specific history and best loads by rep count. These entries are stored separately from the prior diary and appear in the raw keys of a Strength HQ backup. Import program settings restores prescriptions only. Existing program overrides and historical records remain in their original storage.
 
 ## Data migration
 
 1. **Back up the diary first.** In the original Strength HQ use **Settings → Export**. In the toolkit use **Program → Data export → Export Strength HQ data**. This downloads prior records and settings, a byte-preserving copy of the Strength HQ localStorage keys, and the editable program. The archive retains the version-7 diary fields for the original app. The toolkit never updates or deletes those legacy keys.
-2. **Move program settings.** On the same origin and browser profile, Block 1 settings are picked up automatically. From another browser or device, use **Program → Data export → Import program settings** and choose a Strength HQ backup. This replaces the toolkit program only after confirmation. The previous diary can still read its own workout history.
+2. **Move program settings.** The program migrates to Block 2 on the same origin and browser profile. Former Block 2 dates, Saturday availability, duration and exercise edits carry forward. Confirm the starting date for the revised block. Earlier diary and personal-record storage remains available in exported backups. From another browser or device, use **Program → Data export → Import program settings** and choose a Strength HQ backup. This replaces the toolkit program only after confirmation. The previous diary can still read its own workout history.
 3. **Copy local Barline sessions.** GitHub project paths on the same HTTPS host share an origin. In the same browser profile, use **Analysis History → Copy a local Barline library**. Select **Include stored videos** before copying if wanted. Each session and its optional video are written together to a separate Strength HQ database. Existing IDs are skipped. The original library remains readable in standalone Barline.
 4. **Transfer between origins, devices or profiles.** In standalone Barline, export a session as **JSON**, then use **Import Barline JSON** in Strength HQ. Schema-1 files with sampled poses/plate data are supported. Computed summaries are recalculated. CSV is a measurement export and lacks the information required for reconstruction. JSON omits uploaded video bytes. Keep the original video files separately.
 5. The private development preview, localhost and the production Pages host have separate storage. Export edits and analyses from the preview before switching. Clearing site data can remove saved programs, measurements and videos. Private browsing and device quotas can prevent video storage. The save dialog also supports measurements alone.
@@ -32,7 +30,7 @@ Block 2’s **Log set** action can record actual load, reps or time, and RPE on 
 
 From the repository root, run `python3 -m http.server 3000` and open `http://localhost:3000/`. Use the link from an HTTP server rather than opening the HTML file directly. Hash routes and relative asset paths work under the GitHub project subdirectory.
 
-The integration lives on `feature/personal-strength-toolkit`. GitHub Pages already serves `main` from the repository root. Review and test the branch first. Merging the approved pull request publishes the integration through the existing Pages configuration. The project URL is https://7arirabug.github.io/strength-hq/. Until merge it serves the previous app.
+GitHub Pages publishes `main` from the repository root at https://7arirabug.github.io/strength-hq/.
 
 ## Accuracy and verification
 
@@ -47,7 +45,7 @@ Optional browser checks use a separate Playwright installation. With a local ser
 
 ## Source and licenses
 
-Strength HQ’s original repository contains a single HTML file combining programming, controls and diary storage. Its Block 1 definitions were extracted for reuse. The source has no standalone license grant. This integration does not relicense that code.
+Strength HQ’s original repository contains a single HTML file combining programming, controls and diary storage. The source has no standalone license grant. This integration does not relicense that code.
 
 Barline was integrated from revision `6f51ad7d8f81d848265ea8ecb916403c37c5a53b`. Its tracker, pose, video, geometry, analysis, charting and tests are bundled locally. Project-specific changes are confined to this Strength HQ checkout. No third-party computer vision framework or new model was added. The original Barline repository remains independently runnable. See the [standalone source](https://github.com/7arirabug/strength-form/tree/6f51ad7d8f81d848265ea8ecb916403c37c5a53b).
 

@@ -1,4 +1,4 @@
-import { initialProgram, validateDates, validateSaturday, days, recoveryModes } from './program.js';
+import { initialProgram, migrateProgram, validateDates, validateSaturday, recoveryModes } from './program.js';
 
 const object = value => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 function requireValue(condition) {
@@ -12,33 +12,14 @@ function checkRow(e, complete) {
   }
   if ('group' in e) requireValue(groups.includes(e.group));
 }
-function checkLegacy(legacy) {
-  requireValue(object(legacy));
-  if (legacy.custom != null) {
-    requireValue(Array.isArray(legacy.custom));
-    legacy.custom.forEach(e => {
-      checkRow(e,true);
-      requireValue(typeof e.id === 'string' && days.includes(e.day));
-    });
-  }
-  if (legacy.overrides != null) {
-    requireValue(object(legacy.overrides));
-    Object.values(legacy.overrides).forEach(e => checkRow(e,false));
-  }
-}
 export function restoreProgram(archive) {
   requireValue(archive?.app === 'Strength HQ');
-  if (!archive.program && object(archive.block1Settings)) {
-    checkLegacy(archive.block1Settings);
-    return initialProgram(archive.block1Settings);
-  }
-  const p = archive.program;
-  requireValue(p?.version === 1 && Array.isArray(p.blocks) && p.blocks.length > 0);
-  checkLegacy(p.legacy);
+  if (!archive.program && object(archive.block1Settings)) return initialProgram();
+  const p = migrateProgram(archive.program);
   const ids = new Set();
   for (const b of p.blocks) {
     requireValue(object(b) && typeof b.id === 'string' && !ids.has(b.id) && typeof b.name === 'string' && b.name.trim()
-      && [1,2].includes(b.template) && ['all','odd','even','alternate','none'].includes(b.saturday)
+      && ['all','odd','even','alternate','none'].includes(b.saturday)
       && object(b.weeks) && object(b.extra) && object(b.edits));
     ids.add(b.id);
     validateDates(p.blocks,b);
