@@ -3,8 +3,19 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#161b18"><meta name="apple-mobile-web-app-title" content="Strength HQ">
 <title>Strength HQ</title><link rel="icon" href="analysis/media/mark.svg">
-<link rel="stylesheet" href="analysis/css/app.css"><link rel="stylesheet" href="toolkit/style.css">
-<script type="module" src="toolkit/app.js"></script>
+<link rel="stylesheet" href="analysis/css/app.css"><link rel="stylesheet" href="toolkit/style.css?v=498e1a5">
+<!-- Refresh the planner and its shared dependencies together on returning devices. -->
+<script type="importmap">
+{
+  "imports": {
+    "./toolkit/planner-ui.js": "./toolkit/planner-ui.js?v=498e1a5",
+    "./toolkit/program.js": "./toolkit/program.js?v=498e1a5",
+    "./toolkit/block-two.js": "./toolkit/block-two.js?v=498e1a5",
+    "./toolkit/progression.js": "./toolkit/progression.js?v=498e1a5"
+  }
+}
+</script>
+<script type="module" src="toolkit/app.js?v=498e1a5"></script>
 </head><body>
 <header class="hq-header"><div class="hq-head-inner"><a href="#today" class="hq-brand"><span>H</span>Strength HQ</a>
 <button id="theme" type="button" class="button small secondary" aria-label="Switch color theme">Theme</button></div>
