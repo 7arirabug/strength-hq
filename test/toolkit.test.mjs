@@ -1,3 +1,4 @@
+import { nextSession, progressionTarget } from '../toolkit/progression.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initialProgram, migrateProgram, newBlock, nextBlock, session, calendar, validateDates, plusDays, weekPlan, validateSaturday } from '../toolkit/program.js';
@@ -171,11 +172,11 @@ test('independent day, muscle group and individual exercise adjustments', () => 
   assert.equal(session(b,1,'tue').rows.find(e=>e.id==='pull-back').rpe,'7–8');
 });
 test('top-set recommendations follow reported effort and technique', () => {
-  assert.match(topSetAdvice(3,7.5),/Increase/);
+  assert.match(topSetAdvice(3,7.5),/small weight increase/);
   assert.match(topSetAdvice(3,8),/small/);
-  assert.match(topSetAdvice(3,8.5),/cautiously/);
-  assert.match(topSetAdvice(3,9),/repeat/);
-  assert.match(topSetAdvice(2,9),/reduce slightly/);
+  assert.match(topSetAdvice(3,8.5),/Repeat/);
+  assert.match(topSetAdvice(3,9),/Reduce/);
+  assert.match(topSetAdvice(2,9),/Reduce/);
   assert.match(topSetAdvice(3,9.5),/fatigue/);
   assert.match(topSetAdvice(3,8,true),/Stop/);
 });
@@ -197,12 +198,12 @@ test('full weekly volumes and exact exercise order follow the finalized template
   const {daily,muscles} = targetVolume();
   assert.deepEqual(daily,[['mon',19,2,0],['tue',22,0,0],['thu',17,6,0],['fri',15,0,3],['sat',5,0,0]]);
   assert.deepEqual(muscles.map(([,away,home])=>[away,home]),[
-    [8,11],[11,13],[12,12],[6,6],[6,6],[6,6],[4,4],[6,6],[2,2],[4,4],[4,4],[2,2],[2,2],[2,2],
+    [8,11],[11,13],[12,12],[6,6],[6,6],[6,6],[4,4],[6,6],[2,2],[4,4],[4,4],[4,4],[2,2],['2 optional','2 optional'],
     ['1–2 optional','1–2 optional'],[2,2],[2,2],['1–2 optional','1–2 optional'],[3,3],
   ]);
   const ids = day => session(two,3,day).rows.map(row=>row.id);
   assert.deepEqual(ids('mon'),['dip-top','dip-back','squat-top','squat-back','ohp','hamcurl','legext','triceps-overhead','lateral','wristext']);
-  assert.deepEqual(ids('tue'),['pull-top','pull-triple','pull-back','row','hang','heavygrip','pinch','farmer','curl','rear','calves','wristcurl']);
+  assert.deepEqual(ids('tue'),['pull-top','pull-triple','pull-back','row','hang','heavygrip','pinch','farmer','curl','rear','calves','wristcurl','abs']);
   assert.deepEqual(ids('thu'),['dip','pull','incline','row','lateral','pushdown','hammer','reversecurl','fingerflex','wristext','thumbwar','gripper']);
   assert.deepEqual(ids('fri'),['box-jump','squat','rdl','bulgarian','legext','calves','abs']);
   assert.deepEqual(ids('wed'),[]);
@@ -255,4 +256,73 @@ test('future blocks keep Saturday rotation and carry forward working loads pendi
   assert.equal(next.startingWeights['mon|ohp|'],45);
   assert.equal(next.startingWeights['thu|incline|'],35);
   assert.equal(calendar([next],next.start),null);
+});
+
+test('two core sessions and optional crushing grip preserve Tuesday volume and shoulder edits', () => {
+  const block = structuredClone(two);
+  const get = (day,id) => session(block,1,day).rows.find(row=>row.id===id);
+  assert.equal(get('tue','heavygrip').optional,true);
+  assert.equal(get('tue','abs').sets,2);
+  assert.equal(get('fri','abs').sets,2);
+  assert.equal(get('tue','rear').variant,'face-pull');
+  block.startingWeights['tue|rear|']=30;
+  assert.equal(get('tue','rear').weight,30);
+  assert.match(get('tue','rear').name,/pec deck/i);
+  delete block.startingWeights['tue|rear|'];
+  block.edits['1|tue|rear']={weight:15};
+  assert.match(get('tue','rear').name,/pec deck/i);
+  block.weeks[1]={recovery:'deload'};
+  assert.equal(get('tue','abs').sets,1);
+  assert.equal(progressionTarget(get('tue','abs')),null);
+});
+
+test('alternative exercises use separate loads, targets and identities', () => {
+  const block = structuredClone(two);
+  block.startingWeights['thu|pull|']=10;
+  block.startingWeights['thu|pull|neutral-pulldown']=75;
+  block.edits['1|thu|pull']={variant:'neutral-pulldown'};
+  block.edits['1|fri|box-jump']={variant:'vertical-jump'};
+  const pull = week => session(block,week,'thu').rows.find(row=>row.id==='pull');
+  assert.equal(pull(1).weight,75);
+  assert.equal(pull(1).reps,'8–12');
+  assert.equal(pull(2).weight,10);
+  assert.match(nextSession(pull(1),[12,12],8),/smallest available/);
+  assert.equal(session(block,1,'fri').rows[0].name,'Countermovement jumps');
+});
+
+test('climbing focus is reversible and respects weekends away and skipped sessions', () => {
+  const block = structuredClone(two);
+  block.edits['1|sat|dip']={weight:15};
+  const sat = () => session(block,1,'sat');
+  const normal = sat().rows;
+  block.weeks[1]={climb:'focus'};
+  assert.deepEqual(sat().rows.map(e=>e.id),['paused-dip','bouldering']);
+  assert.equal(sat().rows[0].weight,'');
+  assert.equal(progressionTarget(sat().rows[0]),null);
+  assert.equal(sat().rows[1].reps,'30–45 min');
+  block.weeks[2]={climb:'focus'};
+  assert.equal(session(block,2,'sat').off,true);
+  assert.equal(session(block,2,'fri').climb,true);
+  assert.equal(session(block,3,'sat').focus,false);
+  block.weeks[1].sessions={sat:'skip'};
+  assert.deepEqual(sat().rows,[]);
+  delete block.weeks[1];
+  assert.deepEqual(sat().rows,normal);
+});
+
+test('progression uses the exact exercise, set count and effort cap without writing results', () => {
+  const get = (day,id) => session(two,1,day).rows.find(row=>row.id===id);
+  const back = get('mon','dip-back');
+  assert.match(nextSession(back,[5,5,5],8),/6 \/ 5 \/ 5/);
+  assert.match(nextSession(back,[6,6,6],8),/1.25–2.5 kg/);
+  assert.match(nextSession(back,[6,6,6],8.5),/lighter/);
+  assert.match(nextSession(get('mon','squat-top'),[2],8),/lighter/);
+  assert.match(nextSession(get('tue','pull-top'),[2],8),/Repeat/);
+  assert.match(nextSession(get('tue','pull-top'),[3],8),/1–2.5 kg/);
+  assert.match(nextSession(get('mon','squat-top'),[3],8),/2.5 kg/);
+  assert.match(nextSession(get('tue','hang'),[15,13],8),/15 \/ 14 seconds/);
+  assert.match(nextSession(get('tue','abs'),[12,12],7),/pause/);
+  assert.equal(progressionTarget(get('fri','box-jump')),null);
+  assert.throws(()=>nextSession(back,[5,5],8));
+  assert.throws(()=>nextSession(back,[6,6,6],11));
 });

@@ -113,14 +113,21 @@ export function session(block, week, day) {
   const phase = weekPlan(block, week);
   const available = saturdayAvailable(block, week);
   const off = day === 'sat' && !available;
-  const climbingDay = phase.climb === 'sat' && !available ? 'fri' : phase.climb ?? (available ? 'sat' : 'fri');
+  const preference = phase.climb ?? (available ? 'sat' : 'fri');
+  const weekendClimb = preference === 'sat' || preference === 'focus';
+  const climbingDay = weekendClimb ? (available ? 'sat' : 'fri') : preference;
   const climb = !off && climbingDay === day;
+  const focus = climb && day === 'sat' && preference === 'focus';
   const key = week + '|' + day;
-  const defaults = blockTwoRows(day,phase.target,climb,phase.introductory);
+  const defaults = blockTwoRows(day,phase.target,climb,phase.introductory,focus);
   const prescribed = [...defaults,...(block.extra[key] ?? [])].map(row => {
     const edit = block.edits[key + '|' + row.id] ?? {};
     const options = exerciseOptions(day, row, phase.introductory);
-    const selected = options.find(option => (option.variant ?? '') === (edit.variant ?? '')) ?? options[0];
+    // Keep an existing reverse pec deck prescription on its original machine and log.
+    const useFacePull = day === 'tue' && row.id === 'rear' && !block.edits[key + '|rear']
+      && block.startingWeights?.['tue|rear|'] == null;
+    const variant = useFacePull ? 'face-pull' : edit.variant ?? '';
+    const selected = options.find(option => (option.variant ?? '') === variant) ?? options[0];
     const weight = block.startingWeights?.[[day,row.id,selected.variant ?? ''].join('|')] ?? selected.weight;
     return {...selected,weight,...edit, options};
   });
@@ -136,7 +143,7 @@ export function session(block, week, day) {
   });
   const visible = rows.some(e => !e.hidden);
   const title = adjustment === 'skip' ? 'Session skipped' : off ? 'Weekend away · rest' :
-    visible ? titles[day] ?? 'Training session' : climb ? 'Optional bouldering' : 'Rest';
+    focus ? 'Climbing focus' : visible ? titles[day] ?? 'Training session' : climb ? 'Optional bouldering' : 'Rest';
   return { title, off, climb:climb && adjustment !== 'skip', optional: day === 'sat', rows: off || adjustment === 'skip' ? [] : rows,
-    phase, adjustment, review: week % 2 === 0 };
+    phase, adjustment, focus, climbingDay, review: week % 2 === 0 };
 }

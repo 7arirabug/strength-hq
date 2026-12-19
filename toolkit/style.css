@@ -72,3 +72,16 @@ body { padding-bottom: env(safe-area-inset-bottom); }
   html { scroll-padding-top: 110px; }
 }
 .rx-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; max-width: 90px; }
+.hq-page .progress-check { margin: 15px 0; border: 0; border-radius: 10px; background: var(--hq-fill); padding: 0 14px; }
+.hq-page .progress-check summary { color: var(--hq-accent); padding: 13px 0; font-size: 14px; font-weight: 650; }
+.progress-check form { padding: 0 0 14px; }
+.progress-check label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; }
+.progress-check select, .progress-check input { min-width: 0; width: 100%; font-size: 16px; min-height: 44px; }
+.progress-check .fields { grid-template-columns: repeat(auto-fit,minmax(75px,1fr)); gap: 8px; }
+.progress-check p { margin: 10px 0; }
+.progress-check output:not(:empty) { display: block; margin-top: 12px; font-size: 15px; font-weight: 650; }
+.hq-page .climb-toggle { margin-top: 8px; }
+#top-set-guide { grid-template-columns: 2fr 3fr; font-size: 14px; }
+#top-set-guide dd { margin: 0; }
+#top-set-guide dt { font-weight: 650; }
+.rx strong { overflow-wrap: anywhere; }

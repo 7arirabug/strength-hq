@@ -1,3 +1,4 @@
+import { mountProgression } from './progression.js';
 import { calendar, days, dayNames, localDate, nextBlock, plusDays, session, validateDates, weekPlan, validateSaturday, saturdayAnchor, isScheduled, recoveryModes, saturdayAvailable } from './program.js';
 import { progression, targetVolume, exerciseIdentity, deloadGroups, exerciseGroups as GROUPS } from './block-two.js';
 import { blockTwoResults, recordBlockTwoSet, exerciseHistory, personalBest } from './block-two-log.js';
@@ -6,23 +7,34 @@ import { byId, escape as h, field, message, select } from './ui.js';
 const button = (label, action) => '<button type="button" class="button secondary small" data-action="' + action + '">' + h(label) + '</button>';
 const save = '<button class="button primary small">Save changes</button>';
 const dayOptions = days.map((d,i) => [d,dayNames[i]]);
+const progressionPanel = '<details class="progress-check" data-progression></details>';
 function sessionNotes(s, day) {
   const notes = [];
-  if (s.rows.length) {
-    if (s.phase.introductory) notes.push('Introductory targets. Keep new accessories at RPE 7–8 and adjust volume to recovery.');
-    if (day === 'tue') notes.push('Prioritize pull-ups and dead hangs. If grip fatigue affects pull-ups, reduce carries first, then moderate grippers, secondary finger and thumb work, and other grip sets as needed. Moderate pull-up back-offs can drop to two sets.');
-    if (day === 'thu') notes.push('Reduce or skip finger curls, Thumb War and optional grippers before next-day climbing or when forearms are fatigued.');
-    if (day === 'fri') notes.push('General warm-up first, then box jumps before squats if the knee tolerates them.');
+  if (s.rows.length && s.phase.recovery !== 'deload') {
+    if (s.phase.introductory && !s.focus && s.phase.recovery === 'continue') notes.push('Introductory week. Leave at least two clean reps on new accessories.');
+    if (day === 'mon') notes.push('Keep the dip back-offs smooth. Save your shoulders and grip for Tuesday.');
+    if (day === 'tue') notes.push('Pull-ups first, then rows and hangs. If grip is fading, skip carries and grippers. Drop the last moderate back-off if you exceed the effort cap.');
+    if (day === 'thu') notes.push(s.climbingDay === 'fri'
+      ? 'Climbing tomorrow? Skip finger curls and Thumb War if your grip needs rest.'
+      : 'Keep a couple of reps in reserve on pulls. Use the pulldown alternative when you need less load.');
+    if (day === 'fri' && s.rows.some(e => e.id === 'box-jump' && !e.hidden)) notes.push('Warm up, then jump before squats. Stop when jump height or landing control drops.');
   }
   if (s.review) notes.push('Two-week review: check performance, RPE, soreness, joint and tendon comfort, grip, sleep and readiness.');
   if (s.phase.recovery === 'reduced' || s.adjustment === 'reduced') notes.push('Working sets are reduced. Use the prescribed effort.');
   if (s.phase.recovery === 'partial') notes.push('The selected exercise group uses fewer sets and an RPE cap of 6.');
   if (s.climb) notes.push('Optional recreational bouldering if fingers and forearms feel recovered.');
-  if (s.optional && !s.off) notes.push('Saturday is optional. Monday, Tuesday, Thursday and Friday contain the core work.');
+  if (s.optional && s.rows.length) notes.push(s.focus
+    ? 'Climbing replaces pull-ups today. No extra grip work. Keep Monday’s heavy dips in mind.'
+    : 'Optional volume. Skip pull-ups if your forearms are tired. No catch-up sets on travel weeks.');
   if (s.phase.recovery === 'assess') notes.push('Assessment week. Use the first heavy set to assess strength at the selected RPE. Stop adding load if effort exceeds target.');
   if (s.phase.recovery === 'deload') notes.push('Recovery deload. Working sets are reduced, RPE is capped at 6 and prescribed loads are cleared for this week.');
   if (s.phase.title === 'Recovery review' && s.phase.recovery === 'continue') notes.push('Continue only if recovered. Choose assessment or deload in Program.');
   return notes.map(text => '<p>' + h(text) + '</p>').join('');
+}
+function climbingChoice(s) {
+  if (!s.optional || !s.climb || s.off) return '';
+  return '<button type="button" class="button small secondary climb-toggle" data-focus aria-pressed="' + s.focus + '">'
+    + (s.focus ? 'Restore Saturday volume' : 'Switch to climbing focus') + '</button>';
 }
 function exerciseList(rows, editor = false, log = false) {
   return [['gym','Gym'],['home','Home']].map(([location,label]) => {
@@ -77,9 +89,11 @@ export function planner(getProgram, commit) {
     const {block, week:w, day:d} = current;
     const s = session(block, w, d);
     target.innerHTML = '<p class="kicker">' + h(date) + '</p><h1>' + h(s.title) + '</h1><p class="lead">' + h(block.name) + ' · Week ' + w + ' of ' + block.duration + ' · ' + h(s.phase.title) + '</p>'
-      + (s.rows.length ? '<p class="warm-note">Warm up with easy movement, then 2–3 short ramp sets for your first heavy lift. <a href="#tools" id="warm-link">Calculate warm-ups</a></p>' : '')
-      + exerciseList(s.rows,false,true) + '<div class="notes">' + sessionNotes(s, d) + '</div><a class="button secondary small" href="#program" id="today-program">View this week</a>';
+      + (s.rows.length && !s.focus ? '<p class="warm-note">Warm up with easy movement, then 2–3 short ramp sets for your first heavy lift. <a href="#tools" id="warm-link">Calculate warm-ups</a></p>' : '')
+      + climbingChoice(s) + progressionPanel + exerciseList(s.rows,false,true) + '<div class="notes">' + sessionNotes(s, d) + '</div><a class="button secondary small" href="#program" id="today-program">View this week</a>';
+    mountProgression(target,s);
     target.onclick = event => {
+      if (event.target.closest('[data-focus]')) return toggleFocus(block,w,s);
       const row = s.rows.find(e => e.id === event.target.closest('[data-log]')?.dataset.log);
       if (row) showLog(block,iso,d,row);
     };
@@ -90,6 +104,14 @@ export function planner(getProgram, commit) {
       picker.dispatchEvent(new Event('change'));
     };
   }
+  function toggleFocus(block,w,s) {
+    change(program => {
+      const current = program.blocks.find(item=>item.id === block.id);
+      const prefs = current.weeks[w] ??= {};
+      if (s.focus) delete prefs.climb;
+      else prefs.climb = 'focus';
+    }, s.focus ? 'Saturday volume restored.' : 'Climbing focus for this Saturday only.');
+  }
   function showProgram() {
     const program = getProgram();
     const block = program.blocks.find(b => b.id === id) || program.blocks[0];
@@ -97,14 +119,14 @@ export function planner(getProgram, commit) {
     week = Math.min(week, block.duration);
     const s = session(block, week, day);
     const weeks = Array.from({length:block.duration}, (_,i) => [i+1, 'Week ' + (i+1)]);
-    const climbingDays = [['fri','Friday'], ...(saturdayAvailable(block,week) ? [['sat','Saturday']] : [])];
+    const climbingDays = [['fri','Friday'], ...(saturdayAvailable(block,week) ? [['sat','Saturday'],['focus','Saturday · climbing focus']] : [])];
     const pref = block.weeks[week] ?? {};
     const date = plusDays(block.start,(week-1)*7 + days.indexOf(day));
-    const climb = pref.climb === 'sat' && !saturdayAvailable(block,week) ? 'fri' : pref.climb ?? defaultClimb(block,week);
+    const climb = ['sat','focus'].includes(pref.climb) && !saturdayAvailable(block,week) ? 'fri' : pref.climb ?? defaultClimb(block,week);
     editor.innerHTML = '<h1>Program</h1><div class="filters">' + (program.blocks.length > 1 ? select('Block','block',program.blocks.map(b=>[b.id,b.name]),id) : '') + select('Week','week',weeks,week) + select('Day','day',dayOptions,day) + '</div>'
       + '<p class="kicker">' + h(title(block)) + ' · ' + date + (saturdayAvailable(block,week) ? ' · Week A (home)' : ' · Week B (away)') + (isScheduled(block) ? '' : ' · Start awaiting confirmation') + '</p><h2>' + h(s.title) + '</h2>'
       + '<div class="notes">' + sessionNotes(s,day) + '</div>'
-      + exerciseList(s.rows,true,isScheduled(block)) + (!s.off && s.adjustment !== 'skip' ? button('Add exercise this day','add-exercise') : '')
+      + climbingChoice(s) + progressionPanel + exerciseList(s.rows,true,isScheduled(block)) + (!s.off && s.adjustment !== 'skip' ? button('Add exercise this day','add-exercise') : '')
       + '<details><summary>Week progression & recovery</summary><form id="week-settings" class="fields">'
       + field('Week focus','title',s.phase.title,'required maxlength="60"') + field('Heavy-set target RPE','target',s.phase.target,'required maxlength="20"')
       + select('Recovery plan','recovery',recoveryModes,s.phase.recovery)
@@ -119,6 +141,7 @@ export function planner(getProgram, commit) {
         + field('An available Saturday','saturdayAnchor',saturdayAnchor(block),'type="date"')
         + '<label class="check-line"><input type="checkbox" name="confirmed"' + (isScheduled(block) ? ' checked' : '') + '> Confirm this block’s starting date</label>')
       + save + '</form><p>Shortening a block keeps later edits available if you extend it again.</p>' + button('Add another block','add-block') + '</details>';
+    mountProgression(editor,s);
   }
   function change(fn, text) {
     try { commit(fn); showProgram(); showToday(); message(text); return true; }
@@ -135,6 +158,7 @@ export function planner(getProgram, commit) {
   editor.onsubmit = event => {
     event.preventDefault();
     const form = event.target;
+    if (form.closest('[data-progression]')) return;
     const data = Object.fromEntries(new FormData(form));
     change(program => {
       const block = program.blocks.find(b => b.id === id);
@@ -159,6 +183,7 @@ export function planner(getProgram, commit) {
     const b = event.target.closest('button');
     if (!b) return;
     const program = getProgram(), block = program.blocks.find(b => b.id === id);
+    if (b.hasAttribute('data-focus')) return toggleFocus(block,week,session(block,week,day));
     if (b.dataset.action === 'add-block') {
       const last = [...program.blocks].sort((a,b) => a.start.localeCompare(b.start)).at(-1);
       const next = nextBlock(crypto.randomUUID(),last,program.blocks.length + 2);
@@ -226,7 +251,7 @@ export function planner(getProgram, commit) {
     const slot = [block.id,date,row.customExercise ? exercise : row.variant || row.id].join('|');
     const unit = row.unit ?? 'reps';
     const weighted = /^(dip|pronated-pull-up|neutral-pull-up)$/.test(exercise);
-    const externalLoad = weighted || row.id === 'hang';
+    const externalLoad = weighted || row.id === 'hang' || exercise === 'paused-dip';
     const hands = /per hand/i.test(row.reps) || row.variant === 'one-arm-hang';
     const numeric = (label,name,min,step) => field(label,name,'','type="number" min="' + min + '" step="' + step + '" inputmode="decimal"');
     const describe = result => [
@@ -238,7 +263,7 @@ export function planner(getProgram, commit) {
       result.note,
     ].filter(Boolean).join(' · ');
     logs.innerHTML = '<form class="exercise-form"><h2>' + h(row.name) + '</h2><p>' + h(date) + ' · Actual performance</p><ul data-results></ul><div class="fields">'
-      + numeric(externalLoad ? 'Added weight (kg)' : row.id === 'farmer' ? 'Weight per hand (kg)' : 'Weight (kg)','weight',weighted ? -500 : 0,'any')
+      + numeric(externalLoad ? 'Added weight (kg)' : exercise === 'neutral-pulldown' ? 'Stack weight (kg)' : row.id === 'farmer' ? 'Weight per hand (kg)' : 'Weight (kg)','weight',weighted ? -500 : 0,'any')
       + (weighted || row.id === 'hang' ? numeric('Bodyweight (kg)','bodyweight',1,'any') : '')
       + (['reps','either'].includes(unit) ? numeric('Repetitions','reps',1,1) : '')
       + (unit !== 'reps' ? numeric(unit === 'min' ? 'Duration (minutes)' : 'Duration (seconds)','duration',1,'any') : '')

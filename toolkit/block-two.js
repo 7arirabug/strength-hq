@@ -5,9 +5,10 @@ export const titles = {
 
 const squat = 'Hip crease below the top of the knee at a repeatable depth. Brace, maintain stable foot pressure, set safety bars, descend naturally under control, and drive up with explosive intent.';
 const knee = 'Perform only when the knee tolerates it comfortably. Skip or modify if symptoms recur.';
+const rollout = 'Kneel and brace. Stop before your lower back arches. Once both sets reach 12 clean reps, extend the range slightly or pause at full reach.';
 const rows = {
   mon: [
-    ['dip-top', 'Weighted dip · top set', 1, '2–3', 'top', 'main'],
+    ['dip-top', 'Weighted dip · top set', 1, '2–3', 'top', 'main', 'Finish at the effort cap, even if that means two reps. Leave enough in reserve for the rest of the session.'],
     ['dip-back', 'Weighted dip · back-offs', 3, '5–6', '7–8', 'main'],
     ['squat-top', 'Below-parallel barbell squat · top set', 1, '3', 'top', 'main', squat],
     ['squat-back', 'Below-parallel barbell squat · back-offs', 2, '4–6', '7–8', 'main', squat],
@@ -19,18 +20,19 @@ const rows = {
     ['wristext', 'Wrist extensions', 2, '15–20', '7–8', 'grip', '', {location:'home'}],
   ],
   tue: [
-    ['pull-top', 'Pronated weighted pull-up · top set', 1, '2–3', 'top', 'main'],
+    ['pull-top', 'Pronated weighted pull-up · top set', 1, '2–3', 'top', 'main', 'Use the same bar, grip width and range each week. Record bodyweight and added load separately. Stop at two if you reach the effort cap.'],
     ['pull-triple', 'Pronated weighted pull-up · heavy back-off', 1, '3', '7–8', 'main'],
     ['pull-back', 'Pronated weighted pull-up · moderate back-offs', 3, '5–6', '7–8', 'main'],
     ['row', 'Chest-supported rows', 2, '8–12', '8'],
     ['hang', 'Weighted two-arm dead hangs', 2, '10–20', '7–8', 'grip', 'One-arm hangs can replace these sets. Prioritize hangs and weighted pull-ups.', {unit:'sec'}],
-    ['heavygrip', 'Heavy gripper closes', 2, '4–6 per hand', '8–9', 'grip'],
+    ['heavygrip', 'Heavy gripper closes', 2, '4–6 per hand', '8', 'grip', 'Only if fresh after hangs. Skip when fingers feel fatigued or climbing volume is high.', {optional:true}],
     ['pinch', 'Plate pinch holds', 2, '15–25 sec per hand', '7–8', 'grip', '', {unit:'sec'}],
     ['farmer', 'Farmer’s carries', '1–2', '20–30', '7–8', 'grip', 'About 30–35 kg per hand is a reference. Adjust to ability. A carry can replace one hang set when supporting grip is fatigued.', {unit:'sec', optional:true}],
     ['curl', 'Strict EZ-bar curls', 2, '6–10', '8–9'],
     ['rear', 'Reverse pec deck', 2, '12–20', '8–9'],
     ['calves', 'Standing calf raises', 3, '8–15', '8–9'],
     ['wristcurl', 'Wrist curls', 2, '12–20', '7–8', 'grip', 'Do after priority grip work. A forearm roller can replace wrist curls.'],
+    ['abs', 'Ab wheel rollouts', 2, '8–12', '7', 'support', rollout],
   ],
   thu: [
     ['dip', 'Weighted dips', 2, '6–8', '7–8', 'main'],
@@ -49,11 +51,11 @@ const rows = {
   fri: [
     ['box-jump', 'Box jumps', 3, '3', 'Explosive', 'warmup', knee + ' After general warm-up and before squats. Land under control, rest fully, and stop before fatigue. Use a comfortable height.'],
     ['squat', 'Below-parallel barbell squats', 3, '5–6', '7–8', 'main', squat],
-    ['rdl', 'Romanian deadlifts', 3, '6–10', '7–8', 'main', 'Use straps if grip limits the set.'],
+    ['rdl', 'Romanian deadlifts', 3, '6–10', '7–8', 'main', 'Keep the bar close. Straps are an option before climbing or when grip limits your hinge. Stay at two sets if recovery is poor.'],
     ['bulgarian', 'Supported Bulgarian split squats', 2, '8–10 per leg', '8'],
     ['legext', 'Leg extensions', 2, '10–15', '8', 'support', knee],
     ['calves', 'Standing calf raises', 3, '10–15', '8–9'],
-    ['abs', 'Ab wheel rollouts', 2, '8–15', '7–8'],
+    ['abs', 'Ab wheel rollouts', 2, '8–12', '7–8', 'support', rollout],
   ],
   sat: [
     ['dip', 'Weighted dips', 3, '6–10', '7–8', 'main', '', {optional:true}],
@@ -64,21 +66,32 @@ const rows = {
 export const exerciseGroups = { warmup:'Warm-up', main:'Main lifts', support:'Accessories', grip:'Grip & forearms' };
 
 const alternatives = {
-  'tue|hang': [{id:'one-arm-hang', name:'One-arm hangs', unit:'sec', note:'Bodyweight or weighted. Record each hand.'}],
+  'tue|rear': [{id:'face-pull', name:'Cable face pulls with external rotation', reps:'15–20', rpe:'7–8',
+    note:'Use a light rope at eye level. Pull toward your forehead, finishing with hands beside your head. Keep your torso still.'}],
+  'thu|pull': [{id:'neutral-pulldown', name:'Neutral-grip lat pulldown', reps:'8–12', rpe:'7–8',
+    note:'Use the same machine and a controlled return. Track the stack weight separately from pull-up loads.'}],
+  'fri|box-jump': [{id:'vertical-jump', name:'Countermovement jumps', note:'After warming up, dip quickly and jump vertically. Land softly, reset between reps and stop if height falls.'}],
+  'tue|hang': [{id:'one-arm-hang', name:'One-arm hangs', unit:'sec', note:'Start assisted if needed. Keep the shoulder controlled and record each hand.'}],
   'tue|wristcurl': [{id:'forearm-roller', name:'Forearm roller', reps:'1–2 rounds', note:'Use a consistent definition of a completed round.'}],
   'thu|incline': [{id:'fly', name:'Low-to-high cable flyes', reps:'10–15', rpe:'8–9', note:''}],
   'thu|row': [{id:'cable-row', name:'Cable rows'}],
   'fri|bulgarian': [{id:'smith-bulgarian', name:'Smith-machine Bulgarian split squats'}],
-  'fri|abs': [{id:'l-sit', name:'L-sits', reps:'10–20', unit:'sec'}],
+  'fri|abs': [{id:'l-sit', name:'L-sits', reps:'10–20', unit:'sec',note:'Press down through straight arms and hold a controlled tuck or L-sit.'}],
 };
 
-export function blockTwoRows(day, target, climb, introductory = false) {
-  const prescriptions = (rows[day] ?? []).map(([id,name,sets,reps,rpe,group='support',note='',options]) => ({
+// A separate slot keeps weighted dip edits, saved loads and history out of the climbing session.
+const climbingSaturday = [
+  ['paused-dip', 'Paused bodyweight dips', 2, '8–10', '6–7', 'main', 'Keep these easy. Pause briefly at your normal depth. Skip if tired.', {optional:true}],
+];
+
+export function blockTwoRows(day, target, climb, introductory = false, focus = false) {
+  const template = day === 'sat' && climb && focus ? climbingSaturday : rows[day] ?? [];
+  const prescriptions = template.map(([id,name,sets,reps,rpe,group='support',note='',options]) => ({
     id, name, sets:introductory && id === 'rdl' ? 2 : sets, reps, rpe:rpe === 'top' ? target : rpe,
     group, note, weight:'', unit:'reps', ...options,
   }));
-  if (climb) prescriptions.push({id:'bouldering',name:'Recreational bouldering',sets:'1',reps:'45–60 min',
-    rpe:'Self-regulated',group:'support',unit:'min',optional:true,weight:'',note:'Climb if time and recovery permit.'});
+  if (climb) prescriptions.push({id:'bouldering',name:'Recreational bouldering',sets:'1',reps:focus ? '30–45 min' : '45–60 min',
+    rpe:'Self-regulated',group:'support',unit:'min',optional:true,weight:'',note:focus ? 'Keep it recreational. Avoid repeated limit attempts and extra grip work.' : 'Climb if time and recovery permit.'});
   return prescriptions;
 }
 
@@ -132,7 +145,7 @@ export function targetVolume() {
   const muscles = Object.entries(volumeGroups).map(([name,ids]) => {
     const count = prescriptions => {
       const used = prescriptions.filter(row => ids.includes(row.id));
-      const optional = used.find(row => typeof row.sets === 'string');
+      const optional = used.find(row => row.optional && !['dip','pull'].includes(row.id));
       return optional ? optional.sets + ' optional' : used.reduce((sum,row) => sum + row.sets,0);
     };
     const away = weekday.flatMap(([,prescriptions]) => prescriptions);
@@ -142,16 +155,12 @@ export function targetVolume() {
 }
 
 export function topSetAdvice(reps, rpe, techniqueIssue = false) {
-  if (techniqueIssue) return 'Stop or modify the exercise.';
-  if (rpe > 9) return 'Reduce load or assess fatigue.';
-  if (reps === 3 && rpe >= 7 && rpe <= 7.5) return 'Increase weight.';
-  if (reps === 3 && rpe === 8) return 'Make a small weight increase.';
-  if (reps === 3 && rpe === 8.5) return 'Repeat or increase cautiously.';
-  if (reps === 3 && rpe === 9) return 'Generally repeat.';
-  if (reps === 2 && rpe === 9) return 'Repeat or reduce slightly.';
-  return 'Use the prescribed effort and assess the next session independently.';
+  if (techniqueIssue) return 'Stop the lift for pain or loss of control.';
+  if (rpe >= 9 || reps < 2) return 'Reduce the load next time and check fatigue.';
+  if (reps === 3 && rpe <= 8) return 'Make a small weight increase.';
+  return 'Repeat the weight. Aim for three clean reps within the cap.';
 }
 
-export const progression = [[3,7, '7–7.5'],[3,8],[3,8.5],[3,9],[2,9]]
-  .map(([reps,rpe,label]) => [reps + ' reps @ RPE ' + (label ?? rpe), topSetAdvice(reps,rpe)])
-  .concat([['RPE above 9',topSetAdvice(3,10)],['Technique deterioration or pain',topSetAdvice(0,0,true)]]);
+export const progression = [[3,8,'3 reps at RPE 8 or less'],[3,8.5,'3 reps at 8.5 or 2 below 9'],[3,9,'RPE 9+ or a missed minimum']]
+  .map(([reps,rpe,label]) => [label,topSetAdvice(reps,rpe)])
+  .concat([['Pain or loss of control',topSetAdvice(0,0,true)]]);
