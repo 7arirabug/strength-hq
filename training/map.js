@@ -1,0 +1,49 @@
+const paths={
+  top:{
+    label:'Top sets',title:'How did the heavy set feel?',
+    lead:'Dips and pull-ups take 2–3 reps. Squats take 3. Cap the set at RPE 8.5.',
+    branches:[
+      ['Below the minimum or over 8.5','Ease off','Drop one weight step. Rebuild with clean reps.'],
+      ['2 on dips or pulls, or 3 at 8.5','Repeat','Keep the load. Aim for 3 within the cap.'],
+      ['3 clean reps at 8 or less','Add weight','Use the smallest step below next time.'],
+    ],
+    example:'A clean squat triple at 90 kg and RPE 8 leads to 92.5 kg. At 8.5, repeat 90 kg.',
+    foot:'Compare the same depth, bar and grip. For weighted dips and pull-ups, account for changes in bodyweight.'
+  },
+  reps:{
+    label:'Rep ranges',title:'Did every set reach the target?',
+    lead:'For back-offs, volume work and accessories, use the hardest set’s RPE. Follow the range on that exercise.',
+    branches:[
+      ['Missed the minimum or over the cap','Ease off','Drop one step. Rebuild at the bottom of the range.'],
+      ['In range with reps to build','Add one rep','Keep the load. Add one rep to a lowest set.'],
+      ['Every set at the top, within the cap','Add weight','Go up one step and restart at the bottom.'],
+    ],
+    example:'For 3 × 5–6, go from 5 / 5 / 5 to 6 / 5 / 5. Once you get 6 / 6 / 6 at RPE 8 or less, add weight and return to 5 / 5 / 5.',
+    foot:'Use the smallest increment on machines and curls. For rollouts, add a pause or extend your controlled range. Progress each day separately.'
+  },
+  time:{
+    label:'Timed holds',title:'How long was your clean hold?',
+    lead:'Use the weaker side for one-arm hangs and pinches. End the hold before your position breaks down.',
+    branches:[
+      ['Too short or over the cap','Make it easier','Use a lighter load or more assistance.'],
+      ['In range, below the top','Add one second','Extend the shortest hold. Keep the same load.'],
+      ['All holds at the top, within the cap','Increase difficulty','Add a small load or reduce assistance. Restart at the minimum.'],
+    ],
+    example:'For 2 × 10–20 seconds, 17 / 15 becomes 17 / 16. At 20 / 20 with grip to spare, increase the load.',
+    foot:'Give pull-ups priority. When grip is tired from climbing, skip the optional carries and grippers.'
+  }
+};
+export function mapView(type){
+  const info=paths[type];
+  return `<section class="atlas"><div class="pagehead"><span class="overline">Training guide</span><h1>How to progress</h1></div>
+    <div class="switch types">${Object.entries(paths).map(([id,path])=>`<button data-map="${id}" aria-pressed="${id===type}">${path.label}</button>`).join('')}</div>
+    <div class="diagram">
+      <div class="root"><h2>${info.title}</h2><p>${info.lead}</p></div>
+      <ol class="branches">${info.branches.map(([condition,action,detail],i)=>`<li><div><span>${condition}</span><h3><b aria-hidden="true">${['↘','→','↗'][i]}</b>${action}</h3><p>${detail}</p></div></li>`).join('')}</ol>
+    </div>
+    ${type!=='time'?'<div class="steps"><div>Dips<strong>+1.25 kg</strong></div><div>Pull-ups<strong>+1 kg</strong></div><div>Squats<strong>+2.5 kg</strong></div></div>':''}
+    <div class="example"><strong>Example</strong><p>${info.example}</p></div>
+    <p class="note">${info.foot}</p>
+    <aside><h3>Effort & recovery</h3><p>RPE 7 ≈ 3 reps left · 8 ≈ 2 · 9 ≈ 1</p><p>Stop for pain or loss of control. If several lifts keep slipping or you feel unusually fatigued, choose Light on Training. Resume regular targets when recovered.</p></aside>
+    </section>`;
+}
