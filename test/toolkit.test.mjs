@@ -4,18 +4,13 @@ import assert from 'node:assert/strict';
 import { initialProgram, migrateProgram, newBlock, nextBlock, session, calendar, validateDates, plusDays, weekPlan, validateSaturday } from '../toolkit/program.js';
 import { estimate, plates, warmups } from '../toolkit/calculations.js';
 import { backup, legacyKeys } from '../toolkit/storage.js';
-import { importRecord } from '../analysis/js/import.js';
 import { topSetAdvice, targetVolume } from '../toolkit/block-two.js';
 import { blockTwoResults, recordBlockTwoSet, exerciseHistory, personalBest } from '../toolkit/block-two-log.js';
-import { readFileSync } from 'node:fs';
 
 const base = initialProgram();
 const [two] = base.blocks;
 const one = {id:'block1',name:'Block 1',template:1,start:'2026-11-16',duration:6};
 const main = (block,w,d) => session(block,w,d).rows.filter(e => e.group === 'main');
-const record = { schema:1, title:'Uploaded squat', width:602, height:800, duration:7.88, fps:25,
-  ...JSON.parse(readFileSync(new URL('../analysis/media/sample-data.json',import.meta.url))) };
-
 test('migration removes the retired block and preserves Block 2 settings and user edits', () => {
   const prior = {version:1, legacy:{}, blocks:[one,{...two,template:2,confirmed:true,duration:7,saturday:'even',saturdayAnchor:'',
     edits:{'1|thu|row':{name:'Chest-supported or cable rows',weight:25},'1|fri|abs':{optional:true,unit:'either'},'2|mon|dip-top':{name:'Ring dip',weight:0}}}]};
@@ -103,21 +98,6 @@ test('HQ backup preserves raw records and v7 fields without reading unrelated or
   assert.equal(result.raw['strength-hq-broken'],'{raw'); assert.ok(!('other-app' in result.raw));
   assert.deepEqual(result.program,base);
 });
-test('Barline schema 1 import preserves real sample gaps and corrections and ignores exported summaries', () => {
-  const result=importRecord({...record, analysis:{reps:['invented']},hasVideo:true},'key');
-  assert.equal(result.id,'key'); assert.equal(result.hasVideo,false);
-  assert.deepEqual(result.samples,record.samples); assert.equal(result.settings.scale,null);
-  assert.equal(result.date,''); assert.equal(result.analysis,undefined);
-});
-test('Barline import checks timestamps, movement type and accepted calibration before trusting velocity', () => {
-  assert.throws(()=>importRecord({...record,movement:'dip'},'id'));
-  assert.throws(()=>importRecord({...record,samples:[record.samples[1],record.samples[0]]},'id'));
-  assert.throws(()=>importRecord({...record,schema:2},'id'));
-  const r={...record, settings:{...record.settings,scale:999},calibration:{t:0,center:{x:10,y:15},radius:50,diameterMm:450}};
-  assert.equal(importRecord(r,'id').settings.scale,.45);
-  assert.equal(importRecord({...r,calibration:null},'id').settings.scale,null);
-});
-
 import { restoreProgram } from '../toolkit/restore.js';
 test('both toolkit archives and older HQ program backups restore prescriptions only', () => {
   assert.deepEqual(restoreProgram({app:'Strength HQ',program:structuredClone(base)}),base);

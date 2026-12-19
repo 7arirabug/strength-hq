@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {artwork} from '../training/art.js';
 import {readFileSync} from 'node:fs';
 import {fresh,session,monday,weekday,offset,legacyPlan,weekend,planFor,saveResult,recommend,target} from '../training/engine.js';
 import {mapView} from '../training/map.js';
@@ -102,9 +103,35 @@ test('preserves local starting weights and selected alternatives without moving 
   assert.equal(row(tue,'rear',s,legacy).name,'Reverse pec deck');
   assert.equal(JSON.stringify(p),before);
 });
-test('minimal shell, detached analyzer and all progression branches',()=>{
+test('Over 9000 shell and all progression branches',()=>{
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.doesNotMatch(html,/block settings|analyzer-page|block schedule|analysis\/js/i);
-  assert.match(readFileSync(new URL('../barline.html',import.meta.url),'utf8'),/analyzer-page/);
+  assert.match(html,/<title>Over 9000<\/title>/);
   for(const type of ['top','reps','time'])assert.equal(mapView(type).split('<li>').length,4);
+});
+
+test('each workout uses its own bundled cover and rest days share the recovery illustration',()=>{
+  const state=fresh();
+  state.weekends[sat]='volume';
+  const scenes=['push','pull','rest','upper','legs','climb','rest'];
+  for(const [i,name] of scenes.entries()){
+    const art=artwork(session(offset(mon,i),state));
+    assert.equal(art.scene,name);
+    assert.ok(art.alt.startsWith('Vegeta'));
+    const bytes=readFileSync(new URL('../'+art.src,import.meta.url));
+    assert.equal(bytes.toString('ascii',8,12),'WEBP');
+    assert.ok(bytes.length<120000);
+  }
+  state.weekends[sat]='climb';
+  assert.equal(artwork(session(sat,state)).scene,'climb');
+  state.weekends[sat]='away';
+  assert.equal(artwork(session(sat,state)).scene,'rest');
+});
+test('app icons and touch icon are present at their declared sizes',()=>{
+  const manifest=JSON.parse(readFileSync(new URL('../manifest.webmanifest',import.meta.url),'utf8'));
+  assert.equal(manifest.name,'Over 9000');
+  for(const entry of [...manifest.icons,...[64,180].map(n=>({src:'training/art/icon-'+n+'.png',sizes:n+'x'+n}))]){
+    const bytes=readFileSync(new URL('../'+entry.src,import.meta.url));
+    assert.equal(bytes.readUInt32BE(16)+'x'+bytes.readUInt32BE(20),entry.sizes);
+  }
 });

@@ -1,7 +1,9 @@
 import {key,days,fresh,legacyPlan,localDate,offset,monday,session,unit,prescription,loadType,stepFor,kg,target,recommend,planFor,saveResult} from './engine.js';
 import {mapView} from './map.js';
 import {escape as h,byId,field,select,message} from '../toolkit/ui.js';
-import {backup,download,programKey} from '../toolkit/storage.js';
+import {artwork} from './art.js';
+import {initTools} from '../toolkit/tools.js?v=9000';
+import {backup,download,programKey,legacyKeys} from '../toolkit/storage.js';
 
 const view=byId('view'),sheet=byId('sheet');
 let today=localDate(),date=today,mapType='top',program,legacy,saved=null,state=fresh(),writable=true;
@@ -86,8 +88,9 @@ function training(){
   }).join('');
   let n=offset(date,1);
   while(!session(n,state,legacy).rows.length)n=offset(n,1);
+  const art=artwork(s);
   view.innerHTML=week()+`<section aria-label="Training session">
-    <div class="hero"><img src="training/iron.webp" alt=""><div><span class="overline">${when(date,{weekday:'long'})} · ${s.away?'Rest':heading[s.i]}</span>
+    <div class="hero"><button class="art" data-art="${art.scene}" aria-label="View artwork · ${art.alt}"><img fetchpriority="high" src="${art.src}" alt="${art.alt}"></button><div><span class="overline">${when(date,{weekday:'long'})} · ${s.away?'Rest':heading[s.i]}</span>
     <h1>${s.title}</h1>${light}</div></div>${control}
     <p class="cue">${cue}</p>
     ${list?'<div class="list">'+list+'</div><p class="hint">Tap an exercise for technique and your next target.</p>':
@@ -96,7 +99,10 @@ function training(){
 }
 function draw(){
   const route=location.hash.slice(1);
-  if(['tools','form','history'].includes(route)){location.replace('barline.html#'+route);return;}
+  if(route==='tools'){
+    history.replaceState(null,'','#program');
+    calculators();
+  }
   const map=route==='progress';
   document.querySelectorAll('nav a').forEach(a=>a.hash===(map?'#progress':'#program')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   if(map)view.innerHTML=mapView(mapType);
@@ -168,16 +174,26 @@ function edit(i){
     catch(e){out.textContent=e.message;}
   };
 }
+function calculators(){
+  let bw='';
+  try{
+    const previous=localStorage.getItem(legacyKeys.block1Settings)||localStorage.getItem(legacyKeys.previousBlock1Settings);
+    bw=JSON.parse(previous)?.bodyweight??'';
+  }catch{ /* The calculator accepts a new weight. */ }
+  show('Strength calculators','<div id="tools"></div>');
+  initTools(bw);
+}
 function options(){
   show('Training options',`<div class="menu"><button data-copy>Copy session for Notes</button>
-    <a href="barline.html#tools">Strength calculators ${chevron}</a>
+    <button data-calculators>Strength calculators ${chevron}</button>
     <button data-export>Export training data</button></div>
     <p class="note">Targets stay on this device. Tap an exercise to change the variation or check a result. The preview updates as you type. Apply it only if you want to carry the target forward.</p>
     <p class="note">Weekends alternate. Switch any Saturday between volume, climbing and away. A light day keeps your regular targets intact.</p>
     <output role="status"></output>`);
+  sheet.querySelector('[data-calculators]').onclick=calculators;
   const status=sheet.querySelector('output');
   sheet.querySelector('[data-export]').onclick=()=>{
-    try{download(backup(localStorage,program),'strength-hq-'+today+'.json');status.textContent='Export prepared.';}
+    try{download(backup(localStorage,program),'over-9000-'+today+'.json');status.textContent='Export prepared.';}
     catch{status.textContent='Unable to export storage on this device.';}
   };
   sheet.querySelector('[data-copy]').onclick=async()=>{
@@ -199,6 +215,11 @@ view.onclick=e=>{
   if(!button)return;
   const data=button.dataset;
   try{
+    if(data.art){
+      const s=session(date,state,legacy),art=artwork(s);
+      show(s.title,`<img class="poster" src="${art.src}" alt="${art.alt}">`);
+      return;
+    }
     if(data.day)date=data.day;
     if(data.mode)change(copy=>{copy.weekends[date]=data.mode;});
     if(data.effort)change(copy=>{copy.light[date]=data.effort==='light';});

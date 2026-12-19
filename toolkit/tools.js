@@ -9,7 +9,7 @@ const estimateNote = 'Brzycki estimate using reps in reserve ≈ 10 − RPE. Dif
 
 export function initTools(defaultBw) {
   const panel = byId('tools');
-  panel.innerHTML = '<h1>Strength tools</h1><div class="filters">' + select('Calculator', 'calculator', Object.entries(names), 'cal') + '</div><form class="tool-form"><div class="fields"></div><button class="button primary">Calculate</button></form><div class="answer" role="status"></div><p class="tool-note"></p>';
+  panel.innerHTML = '<div class="filters">' + select('Calculator', 'calculator', Object.entries(names), 'cal') + '</div><form class="tool-form"><div class="fields"></div><button class="primary">Calculate</button></form><div class="answer" role="status"></div><p class="tool-note"></p>';
   const picker = panel.querySelector('[name=calculator]');
   const form = panel.querySelector('form');
   const output = panel.querySelector('.answer');
