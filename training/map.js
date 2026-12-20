@@ -30,7 +30,7 @@ const paths={
       ['All holds at the top, within the cap','Increase difficulty','Add a small load or reduce assistance. Restart at the minimum.'],
     ],
     example:'For 2 × 10–20 seconds, 17 / 15 becomes 17 / 16. At 20 / 20 with grip to spare, increase the load.',
-    foot:'Give pull-ups priority. When grip is tired from climbing, skip the optional carries and grippers.'
+    foot:'Prioritise pull-ups. Choose hangs or a carry. Plate pinches and Thumb War alternate weekly. Skip finger curls before Friday climbing.'
   }
 };
 export function mapView(type){

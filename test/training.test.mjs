@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {artwork} from '../training/art.js';
 import {readFileSync} from 'node:fs';
-import {fresh,session,monday,weekday,offset,legacyPlan,weekend,planFor,saveResult,recommend,target} from '../training/engine.js';
+import {fresh,session,monday,weekday,offset,legacyPlan,weekend,planFor,saveResult,recommend,target,loadType,stepFor} from '../training/engine.js';
 import {mapView} from '../training/map.js';
 const mon='2026-12-21',tue='2026-12-22',thu='2026-12-24',sat='2026-12-26';
 const row=(date,id,s=fresh(),legacy)=>session(date,s,legacy).rows.find(r=>r.id===id);
@@ -14,11 +14,11 @@ test('one continuous prescription across years, with no scheduled RPE ramp or ex
     const d=offset(mon,week*7);
     assert.equal(weekday(d),0);
     assert.equal(monday(offset(d,6)),d);
-    assert.equal(row(d,'dip-top',s).rpe,'7.5–8.5');
+    assert.equal(row(d,'dip-top',s).rpe,'8–8.5');
     assert.equal(row(offset(d,1),'pull-top',s).rpe,'7.5–8.5');
     assert.equal(row(offset(d,4),'rdl',s).sets,2);
     assert.deepEqual([2,6].map(i=>session(offset(d,i),s).rows.length),[0,0]);
-    assert.equal(weekend(d,s),week%2?'volume':'away');
+    assert.equal(weekend(d,s),week%2?'climb':'away');
     assert.equal(Boolean(row(offset(d,4),'bouldering',s)),week%2===0);
   }
 });
@@ -28,7 +28,7 @@ test('Saturday override only affects that weekend and the Friday climbing option
   s.weekends[sat]='climb';
   assert.deepEqual(session(sat,s).rows.map(r=>r.id),['paused-dip','bouldering']);
   assert.ok(!row(offset(sat,-1),'bouldering',s));
-  assert.equal(weekend(offset(sat,7),s),'volume');
+  assert.equal(weekend(offset(sat,7),s),'climb');
   assert.equal(weekend(offset(sat,14),s),'away');
   s.weekends[sat]='volume';
   assert.equal(row(sat,'pull',s).sets,2);
@@ -98,7 +98,7 @@ test('preserves local starting weights and selected alternatives without moving 
   const before=JSON.stringify(p),legacy=legacyPlan(p,mon);
   assert.equal(row(thu,'pull',s,legacy).seed,70);
   assert.equal(row(mon,'dip-top',s,legacy).seed,32.5);
-  assert.equal(row(mon,'dip-top',s,legacy).rpe,'7.5–8.5');
+  assert.equal(row(mon,'dip-top',s,legacy).rpe,'8–8.5');
   assert.equal(row(tue,'rear',s,legacy).seed,20);
   assert.equal(row(tue,'rear',s,legacy).name,'Reverse pec deck');
   assert.equal(JSON.stringify(p),before);
@@ -134,4 +134,83 @@ test('app icons and touch icon are present at their declared sizes',()=>{
     const bytes=readFileSync(new URL('../'+entry.src,import.meta.url));
     assert.equal(bytes.readUInt32BE(16)+'x'+bytes.readUInt32BE(20),entry.sizes);
   }
+});
+
+test('both Friday isolations have independent targets and weekly leg volume is 12 quad and 7 hamstring sets',()=>{
+  const s=fresh(),fri=offset(mon,4);
+  const legs=session(fri,s).rows.filter(r=>!r.optional);
+  assert.deepEqual(legs.map(r=>r.id),['box-jump','squat','rdl','bulgarian','hamcurl','legext','calves','abs']);
+  assert.deepEqual(legs.slice(4,6).map(r=>[r.sets,r.reps,r.rpe]),[[2,'10–15','8–9'],[2,'10–15','8']]);
+  const count=ids=>[...session(mon,s).rows,...legs].reduce((n,r)=>n+(ids.includes(r.id)?r.sets:0),0);
+  assert.equal(count(['squat-top','squat-back','squat','bulgarian','legext']),12);
+  assert.equal(count(['rdl','hamcurl']),7);
+  saveResult(s,row(mon,'hamcurl'),mon,record([15,15,15],8,35,5));
+  assert.equal(planFor(row(fri,'hamcurl'),fri,s).weight,null);
+  saveResult(s,row(fri,'hamcurl'),fri,record([15,15],9,40,5));
+  assert.equal(planFor(row(fri,'legext'),offset(fri,7),s).weight,null);
+  assert.equal(planFor(row(fri,'hamcurl'),offset(fri,7),s).weight,45);
+  s.light[fri]=true;
+  assert.equal(row(fri,'hamcurl',s).sets,1);
+  assert.equal(row(fri,'legext',s).rpe,'≤6');
+  assert.equal(row(fri,'box-jump',s),undefined);
+});
+test('four heavy-day pull sets, alternating grip, and a carry replaces hangs',()=>{
+  const s=fresh();
+  for(let week=0;week<6;week++){
+    const t=offset(tue,7*week),h=offset(thu,7*week);
+    const rows=session(t,s).rows;
+    assert.deepEqual(rows.slice(0,3).map(r=>[r.sets,r.reps]),[[1,'2–3'],[1,'3'],[2,'5–6']]);
+    assert.ok(!rows.some(r=>['heavygrip','farmer'].includes(r.id)));
+    assert.equal(Boolean(row(t,'pinch')),week%2===0);
+    assert.equal(Boolean(row(h,'thumbwar')),week%2===1);
+    assert.equal(row(h,'fingerflex').optional,true);
+    if(week%2===0)assert.ok(rows.findIndex(r=>r.id==='curl')<rows.findIndex(r=>r.id==='pinch'));
+  }
+  s.weekends[sat]='climb';
+  assert.ok(row(tue,'pinch',s));
+  s.choices['tue|hang']='farmer';
+  const carry=row(tue,'hang',s);
+  assert.equal(carry.key,'tue|farmer|');
+  assert.equal(loadType(carry),'hand');
+  assert.equal(target(carry).sets,1);
+  assert.deepEqual(recommend(carry,record([23],8,32)).values,[24]);
+});
+test('Thursday overhand pull-ups keep distinct loading from neutral pull-ups and pulldowns',()=>{
+  const s=fresh();
+  s.results['thu|pull|']={[thu]:record([8,8],8,15)};
+  const next=offset(thu,7),pull=row(next,'pull',s);
+  assert.equal(pull.variant,'pronated');
+  assert.equal(loadType(pull),'belt');
+  assert.equal(stepFor(pull),1);
+  assert.equal(planFor(pull,next,s).weight,null);
+  assert.equal(recommend(pull,record([8,8],8,10)).weight,11);
+  s.choices['thu|pull']='';
+  assert.equal(planFor(row(next,'pull',s),next,s).weight,16);
+  s.choices['thu|pull']='neutral-pulldown';
+  const stack=row(next,'pull',s);
+  assert.equal(loadType(stack),'load');
+  assert.equal(stepFor(stack),null);
+  assert.equal(planFor(stack,next,s).weight,null);
+});
+test('shorter prescriptions preserve stored three-set entries including missed final reps',()=>{
+  for(const [date,id,weight] of [[tue,'pull-back',15],[sat,'dip',20]]){
+    const s=fresh(),next=offset(date,7);
+    s.weekends[sat]=s.weekends[offset(sat,7)]='volume';
+    const current=row(date,id,s);
+    assert.equal(current.sets,2);
+    s.results[current.key]={[date]:record([6,6,4],7,weight)};
+    const before=JSON.stringify(s);
+    assert.equal(row(date,id,s).sets,3);
+    const plan=planFor(row(next,id,s),next,s);
+    assert.deepEqual(plan.next.values,id==='dip'?[6,6]:[5,5]);
+    assert.equal(plan.next.action,'Ease off');
+    assert.equal(JSON.stringify(s),before);
+  }
+});
+test('home defaults to easy paused dips and a climb, Volume is lifting only',()=>{
+  const s=fresh(),home=offset(sat,7);
+  assert.deepEqual(session(home,s).rows.map(r=>[r.id,r.reps]),[['paused-dip','8–12'],['bouldering','30–60 min']]);
+  s.weekends[home]='volume';
+  assert.deepEqual(session(home,s).rows.map(r=>[r.id,r.sets,r.rpe]),[['dip',2,'7'],['pull',2,'7']]);
+  assert.equal(weekend(home,s,{saturday:'none'}),'volume');
 });

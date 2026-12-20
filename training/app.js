@@ -1,5 +1,5 @@
-import {key,days,fresh,legacyPlan,localDate,offset,monday,session,unit,prescription,loadType,stepFor,kg,target,recommend,planFor,saveResult} from './engine.js';
-import {mapView} from './map.js';
+import {key,days,fresh,legacyPlan,localDate,offset,monday,session,unit,prescription,loadType,stepFor,kg,target,recommend,planFor,saveResult} from './engine.js?v=9001';
+import {mapView} from './map.js?v=9001';
 import {escape as h,byId,field,select,message} from '../toolkit/ui.js';
 import {artwork} from './art.js';
 import {initTools} from '../toolkit/tools.js?v=9000';
@@ -37,12 +37,12 @@ const short=d=>when(d,{day:'numeric',month:'short'});
 const chevron='<svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 const heading=['Strength','Strength','Recovery','Volume','Strength & power','Optional','Recovery'];
 const cues=[
- 'Leave a little in reserve for Tuesday’s pull-ups.',
- 'Use the same bar, grip width and range on every heavy set.',
+ 'Cap both top sets at RPE 8.5 and back-offs at 8. Save energy for Tuesday.',
+ 'Four pull-up sets. Use the same bar and grip. Rest 3–5 min between hard sets.',
  'Take the day off. No catch-up sets needed.',
  'Keep two reps in reserve on dips and pulls.',
- 'Jump before squats. Stop when jump height drops.',
- 'Skip extra pull-ups if climbing has tired your grip.',
+ 'Jump before squats. You can pair leg curls with extensions. Skip painful lockouts.',
+ 'Keep three reps in reserve. Choose Climbing if you’re bouldering.',
  'Rest today. Start Monday fresh.'
 ];
 const names={'dip-top':'Weighted dip','dip-back':'Weighted dip','squat-top':'Barbell squat','squat-back':'Barbell squat','pull-top':'Weighted pull-up','pull-triple':'Weighted pull-up','pull-back':'Weighted pull-up','squat':'Barbell squat','face-pull':'Cable face pulls'};
@@ -76,7 +76,7 @@ function exercise(row,i){
 }
 function training(){
   const s=session(date,state,legacy);
-  const cue=s.away?'Weekend off. No catch-up sets needed.':s.light?'Use about half your sets. Keep four reps in reserve.':s.climb?'Climbing replaces extra pulls. Keep the dips easy.':s.i===3 && s.mode==='away'?'Climbing Friday? Ease off the finger and thumb work today.':cues[s.i];
+  const cue=s.away?'Weekend off. No catch-up sets needed.':s.light?'Use about half your sets. Keep four reps in reserve.':s.climb?'Climbing replaces extra pulls. Keep the dips easy.':s.i===3 && s.mode==='away'?'Climbing Friday? Skip finger curls today. Keep two reps in reserve on dips and pulls.':cues[s.i];
   const control=s.i===5?`<div class="switch weekend">${[['volume','Volume'],['climb','Climbing'],['away','Away']].map(([id,text])=>`<button data-mode="${id}" aria-pressed="${s.mode===id}">${text}</button>`).join('')}</div>`:'';
   const light=s.rows.length && !s.climb?`<div class="switch effort"><button data-effort="normal" aria-pressed="${!s.light}">Normal</button><button data-effort="light" aria-pressed="${s.light}">Light</button></div>`:'';
   let last='';
@@ -119,7 +119,7 @@ function edit(i){
   const mode=loadType(row),belt=mode==='belt';
   const swap=row.options.length>1?select('Variation','variant',row.options.map(o=>[o.variant??'',o.name]),row.variant??''):'';
   const desc=`<p class="dose">${h(prescription(row))} · ${/^[0-9≤]/.test(row.rpe)?'RPE ':''}${h(row.rpe)}</p>`;
-  const prior=plan.last?`<div class="prior"><small>${short(plan.lastDate)} · ${h(kg(row,plan.last.weight))} ${plan.last.values.join('/')} · RPE ${plan.last.rpe}</small><p>${h(plan.next.text)}</p></div>`:'';
+  const prior=plan.next?`<div class="prior"><small>${short(plan.lastDate)} · ${h(kg(row,plan.last.weight))} ${plan.last.values.join('/')} · RPE ${plan.last.rpe}</small><p>${h(plan.next.text)}</p></div>`:'';
   const note=row.note?`<p class="note">${h(row.note)}</p>`:'';
   let form='';
   if(t){
@@ -188,7 +188,7 @@ function options(){
     <button data-calculators>Strength calculators ${chevron}</button>
     <button data-export>Export training data</button></div>
     <p class="note">Targets stay on this device. Tap an exercise to change the variation or check a result. The preview updates as you type. Apply it only if you want to carry the target forward.</p>
-    <p class="note">Weekends alternate. Switch any Saturday between volume, climbing and away. A light day keeps your regular targets intact.</p>
+    <p class="note">Saturdays alternate between Climbing and Away. Choose Volume for a lifting-only Saturday. A light day keeps your regular targets intact.</p>
     <output role="status"></output>`);
   sheet.querySelector('[data-calculators]').onclick=calculators;
   const status=sheet.querySelector('output');

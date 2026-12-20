@@ -4,12 +4,19 @@ An ongoing mobile training plan. Open [Training](https://7arirabug.github.io/str
 
 ## Using the plan
 
-- Select a day. Monday covers weighted dips and squats, Tuesday overhand pull-ups and grip, Thursday upper body and Friday lower body. Saturday is optional. Every other Saturday defaults to away with an optional climb on Friday. Switch any Saturday independently. Rest days have a shortcut to the next session.
+- Select a day. Monday covers weighted dips and squats, Tuesday overhand pull-ups and grip, Thursday upper body and Friday lower body. Home Saturdays default to Climbing (two easy paused dip sets and 30–60 minutes of bouldering). Choose Volume for two sets each of dips and pulls without climbing. Every other Saturday defaults to Away with an optional Friday climb. Switch any Saturday independently. Rest days have a shortcut to the next session.
 - Choose Light when needed. This removes optional work and jumps, roughly halves the other sets and caps RPE at 6. Switching back restores regular targets. Climbing mode replaces Saturday lifting with easy paused dips and recreational climbing.
 - Tap an exercise to see instructions or choose an alternative. Enter the reps or seconds for each set, peak RPE and optional load. Check the preview without saving or apply the result for the next matching session. Edit the same date to correct an entry. Use the three-dot menu to copy a session into Notes or export data.
 - Progress each exercise, day, set type and variation independently. The last earlier result sets the next target. Missing several weeks never multiplies a load increase. The weight step is editable. If no weight is entered, follow the suggested change. Bodyweight work progresses through range, assistance or time.
-- Top sets use RPE 7.5–8.5. A clean triple at 8 or less permits a small increase. Repeat a triple at 8.5 or an in-range double. A missed minimum or exceeding the cap calls for a reduction. Back-offs, accessories and timed work progress across the prescribed range before increasing load.
+- Monday top sets use RPE 8–8.5 and Tuesday uses 7.5–8.5. A clean triple at 8 or less permits a small increase. Repeat a triple at 8.5 or an in-range double. A missed minimum or exceeding the cap calls for a reduction. Back-offs, accessories and timed work progress across the prescribed range before increasing load.
 - Tap the session illustration to see the full artwork. Training uses static HTML, CSS and JavaScript with no build or runtime dependencies.
+
+## Weekly priorities
+
+- Tuesday has four overhand pull-up sets including the heavy triple. Thursday defaults to two moderate overhand sets. The neutral pull-up and neutral pulldown remain available with separate loads. Existing explicit selections take priority.
+- Choose one grip variation on Tuesday, weighted hangs, one-arm hangs or a farmer’s carry. Plate pinches and Thumb War alternate weekly. Skip optional Thursday finger curls before a Friday climb.
+- Friday includes two seated curl sets and two leg extension sets after split squats. Each has its own progression. Monitor knee comfort and Monday squat performance.
+- Earlier three-set Tuesday back-offs and Saturday dips stay editable. For two-set targets, the app uses the two lowest rep counts and original peak RPE.
 
 ## Data and tools
 
