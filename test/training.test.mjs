@@ -15,7 +15,7 @@ test('one continuous prescription across years, with no scheduled RPE ramp or ex
     assert.equal(weekday(d),0);
     assert.equal(monday(offset(d,6)),d);
     assert.equal(row(d,'dip-top',s).rpe,'8–8.5');
-    assert.equal(row(offset(d,1),'pull-top',s).rpe,'7.5–8.5');
+    assert.equal(row(offset(d,1),'pull-top',s).rpe,'8–8.5');
     assert.equal(row(offset(d,4),'rdl',s).sets,2);
     assert.deepEqual([2,6].map(i=>session(offset(d,i),s).rows.length),[0,0]);
     assert.equal(weekend(d,s),week%2?'climb':'away');
@@ -74,7 +74,7 @@ test('double progression, time, bodyweight, plate sizes and alternatives',()=>{
   const pull=row(thu,'pull');
   saveResult(s,pull,thu,record([7,6],8,10));
   s.choices['thu|pull']='neutral-pulldown';
-  const stack=row(thu,'pull',s);
+  const stack=row(thu,'pulldown',s);
   assert.equal(planFor(stack,offset(thu,7),s).weight,null);
   assert.equal(recommend(stack,record([12,12],8,60,5)).weight,65);
   assert.equal(recommend(stack,record([12,12],8,60)).weight,null);
@@ -96,7 +96,8 @@ test('preserves local starting weights and selected alternatives without moving 
     startingWeights:{'tue|rear|':20,'mon|dip-top|':30,'thu|pull|neutral-pulldown':70},
     edits:{'1|thu|pull':{variant:'neutral-pulldown'},'1|mon|dip-top':{weight:'32.5',rpe:'9.5'}}}]};
   const before=JSON.stringify(p),legacy=legacyPlan(p,mon);
-  assert.equal(row(thu,'pull',s,legacy).seed,70);
+  assert.equal(row(thu,'pull',s,legacy).seed,null);
+  assert.equal(row(thu,'pulldown',s,legacy).seed,70);
   assert.equal(row(mon,'dip-top',s,legacy).seed,32.5);
   assert.equal(row(mon,'dip-top',s,legacy).rpe,'8–8.5');
   assert.equal(row(tue,'rear',s,legacy).seed,20);
@@ -159,7 +160,7 @@ test('four heavy-day pull sets, alternating grip, and a carry replaces hangs',()
   for(let week=0;week<6;week++){
     const t=offset(tue,7*week),h=offset(thu,7*week);
     const rows=session(t,s).rows;
-    assert.deepEqual(rows.slice(0,3).map(r=>[r.sets,r.reps]),[[1,'2–3'],[1,'3'],[2,'5–6']]);
+    assert.deepEqual(rows.slice(0,2).map(r=>[r.sets,r.reps]),[[1,'2–3'],[3,'4–6']]);
     assert.ok(!rows.some(r=>['heavygrip','farmer'].includes(r.id)));
     assert.equal(Boolean(row(t,'pinch')),week%2===0);
     assert.equal(Boolean(row(h,'thumbwar')),week%2===1);
@@ -175,34 +176,71 @@ test('four heavy-day pull sets, alternating grip, and a carry replaces hangs',()
   assert.equal(target(carry).sets,1);
   assert.deepEqual(recommend(carry,record([23],8,32)).values,[24]);
 });
-test('Thursday overhand pull-ups keep distinct loading from neutral pull-ups and pulldowns',()=>{
+test('normal sessions cover 14 back sets with supported rows and distinct machine progressions',()=>{
   const s=fresh();
-  s.results['thu|pull|']={[thu]:record([8,8],8,15)};
-  const next=offset(thu,7),pull=row(next,'pull',s);
-  assert.equal(pull.variant,'pronated');
-  assert.equal(loadType(pull),'belt');
-  assert.equal(stepFor(pull),1);
-  assert.equal(planFor(pull,next,s).weight,null);
-  assert.equal(recommend(pull,record([8,8],8,10)).weight,11);
-  s.choices['thu|pull']='';
-  assert.equal(planFor(row(next,'pull',s),next,s).weight,16);
   s.choices['thu|pull']='neutral-pulldown';
-  const stack=row(next,'pull',s);
-  assert.equal(loadType(stack),'load');
-  assert.equal(stepFor(stack),null);
-  assert.equal(planFor(stack,next,s).weight,null);
+  s.choices['thu|row']='cable-row';
+  const back=[tue,thu].flatMap(d=>session(d,s).rows.filter(r=>r.id.startsWith('pull')||r.id==='row'));
+  assert.deepEqual(back.map(r=>[r.id,r.sets,r.reps]),[
+    ['pull-top',1,'2–3'],['pull-back',3,'4–6'],['row',2,'8–12'],['pullover',2,'12–15'],
+    ['pull',2,'5–8'],['row',2,'10–12'],['pulldown',2,'8–12']
+  ]);
+  assert.equal(back.reduce((n,r)=>n+r.sets,0),14);
+  assert.deepEqual(back.filter(r=>r.id==='row').map(r=>[r.name,r.subtitle]),
+    [['Chest-supported rows','Neutral grip'],['Chest-supported rows','Wider grip']]);
+  for(const r of back.filter(r=>r.group==='main')){
+    assert.match(r.name,/Neutral-grip/);
+    assert.equal(loadType(r),'belt');
+    assert.equal(stepFor(r),1);
+  }
+  const pullover=row(tue,'pullover'),stack=row(thu,'pulldown');
+  for(const r of [pullover,stack]){
+    assert.equal(loadType(r),'load');
+    assert.equal(stepFor(r),null);
+  }
+  assert.equal(recommend(pullover,record([15,15],9,20,2.5)).weight,22.5);
+  assert.equal(recommend(stack,record([12,12],8,75,5)).weight,80);
+  s.light[tue]=s.light[thu]=true;
+  assert.equal(row(tue,'pullover',s).sets,1);
+  assert.equal(target(row(thu,'pulldown',s)),null);
+});
+test('prior grips and cable rows reopen without seeding new belt loads or duplicating pulldowns',()=>{
+  const s=fresh(),next=offset(thu,7);
+  s.choices['thu|pull']='pronated';
+  s.results['thu|pull|pronated']={[thu]:record([8,8],8,15)};
+  s.results['thu|row|cable-row']={[thu]:record([12,12],8,45,5)};
+  s.results['thu|pull|neutral-pulldown']={[thu]:record([9,7],8,75,5)};
+  s.results['tue|pull-top|']={[tue]:record([3],8,25)};
+  const before=JSON.stringify(s);
+  assert.equal(row(thu,'pull',s).variant,'pronated');
+  assert.equal(row(thu,'row',s).variant,'cable-row');
+  assert.equal(row(tue,'pull-triple',s).sets,1);
+  assert.equal(row(offset(tue,7),'pull-triple',s),undefined);
+  assert.equal(planFor(row(offset(tue,7),'pull-top',s),offset(tue,7),s).weight,null);
+  assert.equal(planFor(row(next,'pull',s),next,s).weight,null);
+  assert.equal(planFor(row(next,'row',s),next,s).weight,null);
+  assert.equal(planFor(row(next,'pulldown',s),next,s).weight,70);
+  assert.equal(JSON.stringify(s),before);
+  saveResult(s,row(next,'pull',s),next,record([8,8],8,10));
+  assert.equal(planFor(row(next,'pull',s),offset(next,7),s).weight,11);
 });
 test('shorter prescriptions preserve stored three-set entries including missed final reps',()=>{
   for(const [date,id,weight] of [[tue,'pull-back',15],[sat,'dip',20]]){
     const s=fresh(),next=offset(date,7);
     s.weekends[sat]=s.weekends[offset(sat,7)]='volume';
-    const current=row(date,id,s);
-    assert.equal(current.sets,2);
-    s.results[current.key]={[date]:record([6,6,4],7,weight)};
+    const oldKey=date===tue?'tue|pull-back|':'sat|dip|';
+    s.results[oldKey]={[date]:record([6,6,4],7,weight)};
     const before=JSON.stringify(s);
     assert.equal(row(date,id,s).sets,3);
+    assert.equal(row(date,id,s).key,oldKey);
     const plan=planFor(row(next,id,s),next,s);
-    assert.deepEqual(plan.next.values,id==='dip'?[6,6]:[5,5]);
+    if(date===tue){
+      assert.equal(plan.weight,null);
+      assert.equal(plan.next,null);
+      assert.equal(JSON.stringify(s),before);
+      continue;
+    }
+    assert.deepEqual(plan.next.values,[6,6]);
     assert.equal(plan.next.action,'Ease off');
     assert.equal(JSON.stringify(s),before);
   }

@@ -34,7 +34,7 @@ function priorEdit(legacy,date,day,id){
 }
 // The continuous plan shares exercise definitions with the archived block planner.
 // Only change fresh rows so historical block prescriptions stay intact.
-function routine(day,mode,pinchWeek){
+function routine(day,mode,pinchWeek,logged){
   if(day==='sat' && mode==='away')return [];
   const climb=day==='sat' && mode==='climb';
   const rows=blockTwoRows(day,day==='mon'?'8–8.5':'7.5–8.5',climb || (day==='fri' && mode==='away'),false,climb);
@@ -43,14 +43,31 @@ function routine(day,mode,pinchWeek){
     get('legext').note='Use a comfortable range without holding lockout. Skip if knee discomfort returns.';
   }
   if(day==='tue'){
-    get('pull-top').note+=' Rest 3–5 minutes between demanding sets.';
-    get('pull-back').sets=2;
-    get('pull-back').note='Keep two reps in reserve. Reassess the fifth pull-up set after 2–3 good Tuesdays.';
+    const oldPull=['pull-top','pull-triple','pull-back'].some(id=>logged('tue|'+id+'|'));
+    const top=get('pull-top'),back=get('pull-back');
+    if(oldPull){
+      back.sets=2;
+    }else{
+      Object.assign(top,{variant:'neutral',name:'Neutral-grip weighted pull-up · top set',rpe:'8–8.5',
+        note:'Use the same handles and range each week. Enter only the added weight. Stop at two clean reps if you reach RPE 8.5.'});
+      Object.assign(back,{variant:'neutral',name:'Neutral-grip weighted pull-up · back-offs',sets:3,reps:'4–6',
+        note:'Reduce the added weight. Use one load for all three sets and leave two reps in reserve.'});
+    }
+    Object.assign(get('row'),{subtitle:'Neutral grip',note:'Keep your chest against the pad. Draw your elbows close to your sides toward your hips.'});
+    rows.push({id:'pullover',name:'Cable lat pullover',sets:2,reps:'12–15',rpe:'8–9',group:'support',unit:'reps',
+      note:'Stand at a high cable. Take a shoulder-width overhand grip on a straight bar. Lean forward slightly and hold a soft bend in your elbows. Drive the bar in an arc to your hips, then return slowly to a comfortable stretch.'});
     get('hang').note='Choose weighted hangs, one-arm hangs or a single farmer’s carry. Use one variation per session.';
     get('pinch').note='Alternate weekly with Thursday’s Thumb War. Record the weaker hand.';
-    return ['pull-top','pull-triple','pull-back','row','curl','hang',...(pinchWeek?['pinch']:[]),'wristcurl','rear','calves','abs'].map(get);
+    return ['pull-top',...(oldPull?['pull-triple']:[]),'pull-back','row','pullover','curl','hang',...(pinchWeek?['pinch']:[]),'wristcurl','rear','calves','abs'].map(get);
   }
   if(day==='thu'){
+    const pull=get('pull'),row=get('row');
+    pull.note='Match Tuesday’s neutral handles and range. Leave at least two reps in reserve.';
+    Object.assign(row,{subtitle:'Wider grip',note:'Keep your chest on the pad. Use a slightly wider grip and bring your elbows 45–60° away from your sides.'});
+    rows.splice(rows.indexOf(row)+1,0,{
+      id:'pulldown',name:'Neutral-grip lat pulldown',sets:2,reps:'8–12',rpe:'7–8',group:'support',unit:'reps',
+      note:'Use the same machine and control the return. Log the stack weight. Skip these sets if your grip or lats are still tired.'
+    });
     Object.assign(get('fingerflex'),{optional:true,note:'Skip before Friday climbing or when fingers feel tired.'});
     get('thumbwar').note='Alternate weekly with Tuesday’s plate pinch. Record the weaker hand.';
     get('lateral').note='To save time, alternate sets with triceps pushdowns.';
@@ -83,30 +100,33 @@ export function session(date,state,legacy){
   // Keep the grip rotation stable even when one Saturday is manually switched.
   const anchor=legacy?.saturdayAnchor || '2026-12-19';
   const pinchWeek=(Date.parse(offset(monday(date),5))-Date.parse(anchor))%(14*ms)!==0;
-  const base=routine(day,mode,pinchWeek);
+  const logged=key=>Boolean(state.results[key]?.[date]);
+  const base=routine(day,mode,pinchWeek,logged);
   const light=Boolean(state.light[date]) && base.length>0 && !climb;
   const rows=[];
   for(const raw of base){
     if(raw.hidden || (light && (raw.optional||raw.group==='warmup')))continue;
     const slot=day+'|'+raw.id;
-    const prior=priorEdit(legacy,date,day,raw.id);
+    const prior=priorEdit(legacy,date,day,raw.id==='pulldown'?'pull':raw.id);
     const weights=legacy?.startingWeights??{};
-    const options=exerciseOptions(day,raw,false);
-    let fallback=raw.id==='rear' && weights[slot+'|']==null && !Object.keys(prior).length ? 'face-pull':'';
-    if(slot==='thu|pull'){
-      // The unqualified key belongs to neutral-grip results on existing devices.
-      fallback='pronated';
-      options.unshift({...raw,variant:fallback,name:'Pronated weighted pull-ups',
-        note:'Match Tuesday’s bar, grip width and range. Leave at least two reps in reserve.'});
-    }
+    // Reopen logged substitutions on their original dates only. Old choices
+    // must not duplicate the separate pulldown or replace supported rows.
+    let options=exerciseOptions(day,raw,false);
+    if(slot==='thu|pull')options=[logged('thu|pull|pronated') && !logged('thu|pull|')
+      ? {...raw,variant:'pronated',name:'Pronated weighted pull-ups',note:'Leave two reps in reserve.'}:raw];
+    if(slot==='thu|row')options=[logged('thu|row|cable-row') && !logged('thu|row|')
+      ? {...raw,variant:'cable-row',name:'Cable rows',subtitle:'',note:''}:raw];
+    const fallback=raw.id==='rear' && weights[slot+'|']==null && !Object.keys(prior).length ? 'face-pull':'';
     if(slot==='tue|hang'){
       options.push({...raw,variant:'farmer',name:'Farmer’s carries',sets:1,reps:'20–30',
         note:'Use this in place of hangs. Record the load per hand. Switch back to hangs next time.'});
     }
     const variant=state.choices[slot]??prior.variant??fallback;
-    const selected=options.find(o=>(o.variant??'')===variant)??raw;
-    const id=selected.variant==='farmer'?'tue|farmer|':slot+'|'+(selected.variant??'');
-    const oldWeight=!prior.customExercise && !prior.name && (prior.variant??'')===(selected.variant??'')?prior.weight:null;
+    const selected=options.find(o=>(o.variant??'')===variant)??options[0];
+    // Reuse the machine's original key so previous stack loads still progress.
+    const variation=raw.id==='pulldown'?'neutral-pulldown':selected.variant??'';
+    const id=variation==='farmer'?'tue|farmer|':raw.id==='pulldown'?'thu|pull|neutral-pulldown':slot+'|'+variation;
+    const oldWeight=!prior.customExercise && !prior.name && (prior.variant??'')===variation?prior.weight:null;
     const seed=oldWeight??weights[id];
     const row={...selected,slot,id:raw.id,key:id,options,seed:seed!=='' && seed!=null && Number.isFinite(+seed)?+seed:null};
     // Let an existing three-set result be reopened and corrected in full.
@@ -131,7 +151,7 @@ export function prescription(row){
 }
 export function loadType(row){
   if(row.id==='abs'||row.variant==='one-arm-hang')return 'body';
-  if(row.variant==='pronated'||(!row.variant && ['pull','pull-back','pull-top','pull-triple','dip','dip-top','dip-back','hang'].includes(row.id)))return 'belt';
+  if(['neutral','pronated'].includes(row.variant)||(!row.variant && ['pull','pull-back','pull-top','pull-triple','dip','dip-top','dip-back','hang'].includes(row.id)))return 'belt';
   if(row.variant==='farmer'||row.id==='pinch')return 'hand';
   return 'load';
 }
@@ -183,7 +203,7 @@ export function recommend(row,record){
   return {action:row.unit==='sec'?'Add time':unit(row)==='rounds'?'Add a round':'Add a rep',weight,values:next,text:'Same load. Aim for '+dose(next)+'.'};
 }
 function shortened(row){
-  return row.slot==='tue|pull-back'||row.slot==='sat|dip';
+  return row.key==='tue|pull-back|'||row.slot==='sat|dip';
 }
 export function planFor(row,date,state){
   const history=state.results[row.key]??{};

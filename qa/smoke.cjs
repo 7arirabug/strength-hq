@@ -32,6 +32,19 @@ async function smoke() {
       await art.evaluate(img=>img.decode());
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
     }
+    await p.locator('.week button').nth(1).click();
+    assert.match(await text('[data-lift="0"]'),/Top set · Neutral grip/);
+    assert.match(await text('[data-lift="1"]'),/3 × 4–6/);
+    await p.getByText('Cable lat pullover',{exact:true}).click();
+    assert.match(await text('#sheet'),/2 × 12–15 · RPE 8–9/);
+    assert.equal(await p.locator('#sheet [name=count]').count(),2);
+    await p.locator('#sheet [data-close]').click();
+    await p.locator('.week button').nth(3).click();
+    assert.match(await text('#view'),/Neutral-grip weighted pull-ups/);
+    assert.match(await text('#view'),/Chest-supported rows/);
+    await p.getByText('Neutral-grip lat pulldown',{exact:true}).click();
+    assert.match(await text('#sheet'),/2 × 8–12 · RPE 7–8/);
+    await p.locator('#sheet [data-close]').click();
     await p.locator('.week button').first().click();
     await p.locator('[data-lift="1"]').click();
     const sheet=p.locator('#sheet');

@@ -1,4 +1,4 @@
-import {key,days,fresh,legacyPlan,localDate,offset,monday,session,unit,prescription,loadType,stepFor,kg,target,recommend,planFor,saveResult} from './engine.js?v=9001';
+import {key,days,fresh,legacyPlan,localDate,offset,monday,session,unit,prescription,loadType,stepFor,kg,target,recommend,planFor,saveResult} from './engine.js?v=9002';
 import {mapView} from './map.js?v=9001';
 import {escape as h,byId,field,select,message} from '../toolkit/ui.js';
 import {artwork} from './art.js';
@@ -47,7 +47,11 @@ const cues=[
 ];
 const names={'dip-top':'Weighted dip','dip-back':'Weighted dip','squat-top':'Barbell squat','squat-back':'Barbell squat','pull-top':'Weighted pull-up','pull-triple':'Weighted pull-up','pull-back':'Weighted pull-up','squat':'Barbell squat','face-pull':'Cable face pulls'};
 const subtitles={'dip-top':'Top set','dip-back':'Back-offs','squat-top':'Top set · Below parallel','squat-back':'Back-offs · Below parallel','pull-top':'Top set · Overhand','pull-triple':'Heavy back-off · Overhand','pull-back':'Back-offs · Overhand','squat':'Below parallel','face-pull':'External rotation'};
-function title(row){return names[row.variant||row.id]??row.name;}
+function title(row){return names[row.variant]??names[row.id]??row.name;}
+function subtitle(row){
+  if(row.variant==='neutral')return row.id==='pull-top'?'Top set · Neutral grip':'Back-offs · Neutral grip';
+  return row.subtitle??subtitles[row.variant||row.id];
+}
 function week(){
   const start=monday(date),end=offset(start,6);
   const range=short(start)+' – '+short(end)+' '+end.slice(0,4);
@@ -69,7 +73,7 @@ function label(row,plan){
 }
 function exercise(row,i){
   const plan=planFor(row,date,state);
-  const sub=[subtitles[row.variant||row.id],row.location==='home'?'Home':'',row.optional?'Optional':''].filter(Boolean).join(' · ');
+  const sub=[subtitle(row),row.location==='home'?'Home':'',row.optional?'Optional':''].filter(Boolean).join(' · ');
   const hint=label(row,plan);
   const rpe=/^[0-9≤]/.test(row.rpe)?row.rpe:row.group==='warmup'?'Fast':'Easy';
   return `<button class="lift" data-lift="${i}"><span class="lift-name">${h(title(row))}${sub?'<small>'+h(sub)+'</small>':''}${hint?'<em>'+h(hint)+'</em>':''}</span><span>${h(prescription(row))}</span><span class="rpe">${h(rpe)}</span>${chevron}</button>`;
