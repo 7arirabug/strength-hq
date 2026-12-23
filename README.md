@@ -15,7 +15,9 @@ An ongoing mobile training plan. Open [Training](https://7arirabug.github.io/str
 
 - Tuesday uses neutral-grip weighted pull-ups (1 × 2–3 plus 3 × 4–6), chest-supported rows with tucked elbows (2 × 8–12) and standing cable lat pullovers (2 × 12–15). Thursday uses neutral-grip pull-ups (2 × 5–8), wider chest-supported rows (2 × 10–12) and neutral-grip lat pulldowns (2 × 8–12). Skip pulldowns if still fatigued. The full week has 14 back sets before optional Saturday work.
 - Neutral pull-ups have separate targets from overhand work. Previous Thursday machine results now inform the standalone pulldown. Older logged overhand sessions and cable rows remain available on their dates.
-- Choose one grip variation on Tuesday, weighted hangs, one-arm hangs or a farmer’s carry. Plate pinches and Thumb War alternate weekly. Skip optional Thursday finger curls before a Friday climb.
+- Tuesday farmer’s carries replace hangs. Start around 40 kg per hand for 2 × 20–30 seconds at RPE 8. Rest 2–3 minutes. Increase the load after two controlled 30-second sets. Old hangs and single carries remain editable on their original dates.
+- From 22 January 2027, after four introductory Tuesdays, choose Carries under After legs on a non-climbing Friday if recovery and pull-up progress allow. Start at 32–36 kg per hand for 2 × 20–30 seconds at RPE 7–8. The choice applies to that Friday only. Light mode and Saturday climbing exclude the Friday carry.
+- Plate pinches and Thumb War alternate weekly. Skip optional Thursday finger curls before a Friday climb.
 - Friday includes two seated curl sets and two leg extension sets after split squats. Each has its own progression. Monitor knee comfort and Monday squat performance.
 - Earlier three-set Tuesday back-offs and Saturday dips stay editable. For two-set targets, the app uses the two lowest rep counts and original peak RPE.
 

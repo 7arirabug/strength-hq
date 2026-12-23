@@ -69,7 +69,7 @@ test('double progression, time, bodyweight, plate sizes and alternatives',()=>{
   assert.deepEqual(recommend(dip,record([6,5,6],8,25)).values,[6,6,6]);
   assert.equal(recommend(dip,record([6,6,6],8,25)).weight,26.25);
   assert.equal(recommend(dip,record([6,6,6],9,25)).weight,23.75);
-  assert.deepEqual(recommend(row(tue,'hang'),record([15,12],8)).values,[15,13]);
+  assert.deepEqual(recommend(row(tue,'farmer'),record([25,22],8)).values,[25,23]);
   assert.match(recommend(row(tue,'abs'),record([12,12],7)).text,/Pause/);
   const pull=row(thu,'pull');
   saveResult(s,pull,thu,record([7,6],8,10));
@@ -161,7 +161,7 @@ test('four heavy-day pull sets, alternating grip, and a carry replaces hangs',()
     const t=offset(tue,7*week),h=offset(thu,7*week);
     const rows=session(t,s).rows;
     assert.deepEqual(rows.slice(0,2).map(r=>[r.sets,r.reps]),[[1,'2–3'],[3,'4–6']]);
-    assert.ok(!rows.some(r=>['heavygrip','farmer'].includes(r.id)));
+    assert.ok(!rows.some(r=>['heavygrip','hang'].includes(r.id)));
     assert.equal(Boolean(row(t,'pinch')),week%2===0);
     assert.equal(Boolean(row(h,'thumbwar')),week%2===1);
     assert.equal(row(h,'fingerflex').optional,true);
@@ -169,12 +169,72 @@ test('four heavy-day pull sets, alternating grip, and a carry replaces hangs',()
   }
   s.weekends[sat]='climb';
   assert.ok(row(tue,'pinch',s));
-  s.choices['tue|hang']='farmer';
-  const carry=row(tue,'hang',s);
+  s.choices['tue|hang']='one-arm-hang';
+  const carry=row(tue,'farmer',s);
   assert.equal(carry.key,'tue|farmer|');
   assert.equal(loadType(carry),'hand');
-  assert.equal(target(carry).sets,1);
-  assert.deepEqual(recommend(carry,record([23],8,32)).values,[24]);
+  assert.deepEqual(target(carry),{min:20,max:30,sets:2,cap:8,top:false});
+  assert.equal(carry.seed,40);
+  assert.equal(carry.optional,false);
+  assert.equal(carry.unit,'sec');
+  assert.equal(recommend(carry,record([30,30],8,40,2)).weight,42);
+  assert.equal(recommend(carry,record([30,29],8,40,2)).weight,40);
+  assert.equal(recommend(carry,record([30,30],9,40,2)).weight,38);
+  s.light[tue]=true;
+  assert.equal(row(tue,'farmer',s).sets,1);
+  assert.equal(target(row(tue,'farmer',s)),null);
+});
+test('Friday carries require an explicit choice after four Tuesdays and exclude climbing',()=>{
+  const s=fresh(),fri='2027-01-22',sat=offset(fri,1);
+  for(let n=1;n<=4;n++){
+    const d=offset(fri,-7*n);
+    s.choices['fri|finish|'+d]='carry';
+    assert.equal(session(d,s).canChooseFinish,false);
+    assert.ok(!row(d,'farmer',s));
+  }
+  assert.equal(session(fri,s).canChooseFinish,true);
+  assert.ok(row(fri,'bouldering',s));
+  assert.ok(!row(fri,'farmer',s));
+  s.choices['fri|finish|'+fri]='carry';
+  const carry=row(fri,'farmer',s);
+  assert.equal(session(fri,s).rows.at(-1).id,'farmer');
+  assert.equal(carry.key,'fri|farmer|');
+  assert.equal(carry.seed,32);
+  assert.equal(carry.optional,true);
+  assert.equal(carry.rpe,'7–8');
+  assert.equal(loadType(carry),'hand');
+  assert.ok(!row(fri,'bouldering',s));
+  assert.ok(!row(offset(fri,14),'farmer',s));
+  saveResult(s,carry,fri,record([30,30],8,32,2));
+  assert.equal(planFor(row(offset(fri,4),'farmer',s),offset(fri,4),s).weight,40);
+  assert.equal(planFor(carry,offset(fri,14),s).weight,34);
+  s.weekends[sat]='climb';
+  assert.equal(session(fri,s).canChooseFinish,false);
+  assert.ok(!row(fri,'farmer',s));
+  s.weekends[sat]='volume';
+  assert.ok(row(fri,'farmer',s));
+  s.light[fri]=true;
+  assert.ok(!row(fri,'farmer',s));
+  s.light[fri]=false;
+  for(const finish of ['rest','climb']){
+    s.choices['fri|finish|'+fri]=finish;
+    assert.ok(!row(fri,'farmer',s));
+    assert.equal(Boolean(row(fri,'bouldering',s)),finish==='climb');
+  }
+});
+test('old single carries and hangs remain editable without leaking into two-set targets',()=>{
+  for(const key of ['tue|hang|','tue|hang|one-arm-hang','tue|farmer|']){
+    const s=fresh(),next=offset(tue,7),single=key==='tue|farmer|';
+    s.results[key]={[tue]:single?record([30],8,36,2):record([17,15],8,60)};
+    const old=row(tue,single?'farmer':'hang',s);
+    assert.equal(old.key,key);
+    assert.equal(old.sets,single?1:2);
+    assert.ok(planFor(old,tue,s).current);
+    assert.equal(row(next,'hang',s),undefined);
+    const plan=planFor(row(next,'farmer',s),next,s);
+    assert.equal(plan.weight,single?36:40);
+    assert.equal(plan.next,null);
+  }
 });
 test('normal sessions cover 14 back sets with supported rows and distinct machine progressions',()=>{
   const s=fresh();

@@ -1,5 +1,5 @@
-import {key,days,fresh,legacyPlan,localDate,offset,monday,session,unit,prescription,loadType,stepFor,kg,target,recommend,planFor,saveResult} from './engine.js?v=9002';
-import {mapView} from './map.js?v=9001';
+import {firstCarryFriday,key,days,fresh,legacyPlan,localDate,offset,monday,session,unit,prescription,loadType,stepFor,kg,target,recommend,planFor,saveResult} from './engine.js?v=9003';
+import {mapView} from './map.js?v=9003';
 import {escape as h,byId,field,select,message} from '../toolkit/ui.js';
 import {artwork} from './art.js';
 import {initTools} from '../toolkit/tools.js?v=9000';
@@ -80,13 +80,21 @@ function exercise(row,i){
 }
 function training(){
   const s=session(date,state,legacy);
-  const cue=s.away?'Weekend off. No catch-up sets needed.':s.light?'Use about half your sets. Keep four reps in reserve.':s.climb?'Climbing replaces extra pulls. Keep the dips easy.':s.i===3 && s.mode==='away'?'Climbing Friday? Skip finger curls today. Keep two reps in reserve on dips and pulls.':cues[s.i];
+  const cue=s.away?'Weekend off. No catch-up sets needed.':s.light?'Use about half your sets. Keep four reps in reserve.':s.climb?'Climbing replaces extra pulls. Keep the dips easy.':s.i===3 && session(offset(date,1),state,legacy).finish==='climb'?'Climbing Friday? Skip finger curls today. Keep two reps in reserve on dips and pulls.':cues[s.i];
   const control=s.i===5?`<div class="switch weekend">${[['volume','Volume'],['climb','Climbing'],['away','Away']].map(([id,text])=>`<button data-mode="${id}" aria-pressed="${s.mode===id}">${text}</button>`).join('')}</div>`:'';
+  let afterLegs='';
+  if(s.canChooseFinish){
+    const choices=[['rest','Legs only'],['climb','Climb'],['carry','Carries']];
+    afterLegs=`<p class="cue">After legs · Choose carries only on non-climbing weeks if your back feels fresh and pull-ups are progressing.</p>
+      <div class="switch weekend" role="group" aria-label="After legs">${choices.map(([id,text])=>`<button data-finish="${id}" aria-pressed="${s.finish===id}">${text}</button>`).join('')}</div>`;
+  }else if(s.day==='fri' && !s.light && s.mode!=='climb' && date<firstCarryFriday){
+    afterLegs=`<p class="cue">Tuesday carries only for now. From ${short(firstCarryFriday)}, you can add Friday carries on weeks without climbing.</p>`;
+  }
   const light=s.rows.length && !s.climb?`<div class="switch effort"><button data-effort="normal" aria-pressed="${!s.light}">Normal</button><button data-effort="light" aria-pressed="${s.light}">Light</button></div>`:'';
   let last='';
   const list=s.rows.map((row,i)=>{
     const section=row.location==='home'?'At home':row.id==='bouldering'?'Climbing':row.group==='warmup'?'Power':row.group==='main'?'Main lifts':row.group==='grip'?'Grip & forearms':'Accessories';
-    let header=last===section?'':`<div class="list-head"><h2>${section}</h2><span>Sets × ${row.id==='bouldering'?'time':'reps'}</span><span>RPE</span></div>`;
+    let header=last===section?'':`<div class="list-head"><h2>${section}</h2><span>Sets × ${row.id==='bouldering'?'time':row.group==='grip'?'goal':'reps'}</span><span>RPE</span></div>`;
     last=section;
     return header+exercise(row,i);
   }).join('');
@@ -96,7 +104,7 @@ function training(){
   view.innerHTML=week()+`<section aria-label="Training session">
     <div class="hero"><button class="art" data-art="${art.scene}" aria-label="View artwork · ${art.alt}"><img fetchpriority="high" src="${art.src}" alt="${art.alt}"></button><div><span class="overline">${when(date,{weekday:'long'})} · ${s.away?'Rest':heading[s.i]}</span>
     <h1>${s.title}</h1>${light}</div></div>${control}
-    <p class="cue">${cue}</p>
+    <p class="cue">${cue}</p>${afterLegs}
     ${list?'<div class="list">'+list+'</div><p class="hint">Tap an exercise for technique and your next target.</p>':
     `<button class="next" data-day="${n}"><span>Next session · ${short(n)}</span><strong>${session(n,state,legacy).title} ${chevron}</strong></button>`}
     </section>`;
@@ -205,7 +213,7 @@ function options(){
     const lines=s.rows.map(row=>{
       const plan=planFor(row,date,state);
       const note=label(row,plan);
-      return row.name+' · '+prescription(row)+' · '+(/^[0-9≤]/.test(row.rpe)?'RPE ':'')+row.rpe+(row.optional?' · Optional':'')+(note?' · '+note:'');
+      return row.name+(row.id==='farmer'?' · per hand':'')+' · '+prescription(row)+' · '+(/^[0-9≤]/.test(row.rpe)?'RPE ':'')+row.rpe+(row.optional?' · Optional':'')+(note?' · '+note:'');
     });
     const text=[short(date)+' · '+s.title,...lines].join('\n');
     try{await navigator.clipboard.writeText(text);sheet.close();message('Session copied. Paste into Notes.');}
@@ -226,6 +234,7 @@ view.onclick=e=>{
     }
     if(data.day)date=data.day;
     if(data.mode)change(copy=>{copy.weekends[date]=data.mode;});
+    if(data.finish)change(copy=>{copy.choices['fri|finish|'+date]=data.finish;});
     if(data.effort)change(copy=>{copy.light[date]=data.effort==='light';});
     if(data.map)mapType=data.map;
     if(data.lift!=null){edit(Number(data.lift));return;}

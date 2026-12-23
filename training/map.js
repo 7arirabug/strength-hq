@@ -22,15 +22,15 @@ const paths={
     foot:'Use the smallest increment on machines and curls. For rollouts, add a pause or extend your controlled range. Progress each day separately.'
   },
   time:{
-    label:'Timed holds',title:'How long was your clean hold?',
-    lead:'Use the weaker side for one-arm hangs and pinches. End the hold before your position breaks down.',
+    label:'Timed grip',title:'How long did you stay in control?',
+    lead:'Time each carry or hold. Record the weight per hand. Stop before your grip slips or your posture changes.',
     branches:[
       ['Too short or over the cap','Make it easier','Use a lighter load or more assistance.'],
-      ['In range, below the top','Add one second','Extend the shortest hold. Keep the same load.'],
-      ['All holds at the top, within the cap','Increase difficulty','Add a small load or reduce assistance. Restart at the minimum.'],
+      ['In range, below the top','Add one second','Extend the shortest set. Keep the same load.'],
+      ['All sets at the top, within the cap','Increase difficulty','Add a small load or reduce assistance. Restart at the minimum.'],
     ],
-    example:'For 2 × 10–20 seconds, 17 / 15 becomes 17 / 16. At 20 / 20 with grip to spare, increase the load.',
-    foot:'Prioritise pull-ups. Choose hangs or a carry. Plate pinches and Thumb War alternate weekly. Skip finger curls before Friday climbing.'
+    example:'For Tuesday carries, 25 / 23 seconds becomes 25 / 24. After 30 / 30 at RPE 8 or less, move up one dumbbell size and start at 20 seconds.',
+    foot:'Start with Tuesday carries only. After four Tuesdays, add lighter Friday carries only if you’re skipping climbing, your back feels fresh and pull-ups are progressing. Skip finger curls before Friday climbing.'
   }
 };
 export function mapView(type){
