@@ -3,16 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101113">
+<meta name="theme-color" content="#0c1424">
 <meta name="apple-mobile-web-app-title" content="Over 9000">
 <title>Over 9000</title>
 <link rel="icon" type="image/png" sizes="64x64" href="training/art/icon-64.png">
 <link rel="apple-touch-icon" sizes="180x180" href="training/art/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="training/plan.css?v=9000">
-<script type="module" src="training/app.js?v=9005"></script>
+<link rel="stylesheet" href="training/plan.css?v=9006">
+<script type="module" src="training/app.js?v=9006"></script>
 </head>
 <body>
+<button id="hall" aria-label="View full artwork of the royal hall on Planet Vegeta" aria-haspopup="dialog">
+  <img src="training/art/royal-hall.webp" width="1672" height="941" fetchpriority="high" alt="Young Vegeta practising a punch in a white stone palace at sunrise on Planet Vegeta">
+  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+</button>
+<div class="workspace">
 <header><div class="bar">
 <a href="#program" class="brand"><img src="training/art/icon-180.png" width="42" height="42" alt=""><span>Over <b>9000</b></span></a>
 <nav aria-label="Main">
@@ -22,6 +27,7 @@
 <button id="more" class="icon" aria-label="More options" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button>
 </div></header>
 <main id="view"><noscript>Enable JavaScript to view your sessions.</noscript></main>
+</div>
 <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
 <div id="toast" role="status" hidden></div>
 </body></html>

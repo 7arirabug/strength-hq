@@ -26,6 +26,16 @@ async function smoke() {
     await nav('Training');
     assert.equal(await p.locator('.week button').count(),7);
     assert.equal(await p.title(),'Over 9000');
+    const hall=p.locator('#hall');
+    await hall.locator('img').evaluate(img=>img.decode());
+    const checkHall=async()=>{
+      assert.ok(await hall.evaluate(el=>el.offsetWidth===innerWidth));
+      await hall.locator('svg').click();
+      await p.locator('#sheet .panorama').evaluate(img=>img.decode());
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
+      await p.locator('#sheet [data-close]').click();
+    };
+    await checkHall();
     for (const [i,name] of ['push','legs','rest','pull','legs'].entries()) {
       await p.locator('.week button').nth(i).click();
       const art=p.locator('.hero img');
@@ -108,6 +118,7 @@ async function smoke() {
     }
     await sheet.locator('[data-close]').click();
     await p.setViewportSize({width:1280,height:800});
+    await checkHall();
     await nav('Training');
     assert.ok(!requests.some(url=>/sample-squat|sample-data|vendor\/mediapipe|barline|\/analysis\//.test(url)));
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),1280);

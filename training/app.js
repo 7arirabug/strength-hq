@@ -223,6 +223,10 @@ function options(){
   };
 }
 byId('more').onclick=options;
+byId('hall').onclick=()=>{
+  const image=byId('hall').querySelector('img');
+  show('Planet Vegeta · Royal training hall',`<img class="panorama" src="${h(image.src)}" alt="${h(image.alt)}">`);
+};
 sheet.onclick=e=>{if(e.target.closest('[data-close]'))sheet.close();};
 view.onclick=e=>{
   const button=e.target.closest('button');
