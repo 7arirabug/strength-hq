@@ -8,6 +8,33 @@ const mon='2026-12-21',tue='2026-12-22',thu='2026-12-24',sat='2026-12-26';
 const row=(date,id,s=fresh(),legacy)=>session(date,s,legacy).rows.find(r=>r.id===id);
 const record=(values,rpe,weight,step)=>({values,rpe,weight,step});
 
+test('Monday adds explosive triples directly after strict presses with independent targets',()=>{
+  const s=fresh(),date='2026-12-28',next=offset(date,7);
+  const rows=session(date,s).rows;
+  const strict=rows.find(r=>r.id==='ohp'),push=rows[rows.indexOf(strict)+1];
+  assert.deepEqual([strict.sets,strict.reps,strict.rpe],[2,'6–8','7–8']);
+  assert.equal(push.id,'push-press');
+  assert.equal(push.key,'mon|push-press|');
+  assert.equal(push.rpe,'6–7');
+  assert.deepEqual(target(push),{sets:2,min:3,max:3,cap:7,top:false});
+  assert.equal(loadType(push),'load');
+  assert.equal(push.seed,40);
+  assert.equal(stepFor(push),2.5);
+  saveResult(s,strict,date,record([7,6],8,42.5));
+  assert.equal(planFor(push,next,s).weight,40);
+  saveResult(s,push,date,record([3,3],7,40));
+  assert.equal(planFor(push,next,s).weight,42.5);
+  assert.equal(planFor(strict,next,s).last.weight,42.5);
+  assert.equal(recommend(push,record([3,2],7,40)).weight,37.5);
+  assert.equal(recommend(push,record([3,3],8,40)).action,'Ease off');
+  for(let i=1;i<7;i++)assert.equal(row(offset(date,i),'push-press',s),undefined);
+  s.light[next]=true;
+  assert.equal(row(next,'push-press',s),undefined);
+  assert.equal(row(next,'ohp',s).sets,1);
+  s.light[next]=false;
+  assert.equal(planFor(row(next,'push-press',s),next,s).weight,42.5);
+});
+
 test('one continuous prescription across years, with no scheduled RPE ramp or expiry',()=>{
   const s=fresh();
   for(let week=0;week<120;week++){

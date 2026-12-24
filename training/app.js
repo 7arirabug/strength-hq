@@ -1,4 +1,4 @@
-import {firstCarryFriday,key,days,fresh,legacyPlan,localDate,offset,monday,session,unit,prescription,loadType,stepFor,kg,target,recommend,planFor,saveResult} from './engine.js?v=9003';
+import {firstCarryFriday,key,days,fresh,legacyPlan,localDate,offset,monday,session,unit,prescription,loadType,stepFor,kg,target,recommend,planFor,saveResult} from './engine.js?v=9004';
 import {mapView} from './map.js?v=9003';
 import {escape as h,byId,field,select,message} from '../toolkit/ui.js';
 import {artwork} from './art.js';

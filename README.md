@@ -13,6 +13,7 @@ An ongoing mobile training plan. Open [Training](https://7arirabug.github.io/str
 
 ## Weekly priorities
 
+- Monday keeps the strict overhead press, followed by barbell push presses for 2 × 3 at RPE 6–7. Start with the empty bar and work toward 40 kg if speed allows. Count only fast reps. Rest 2–3 minutes between sets. Push presses progress separately and drop out on Light days.
 - Tuesday uses neutral-grip weighted pull-ups (1 × 2–3 plus 3 × 4–6), chest-supported rows with tucked elbows (2 × 8–12) and standing cable lat pullovers (2 × 12–15). Thursday uses neutral-grip pull-ups (2 × 5–8), wider chest-supported rows (2 × 10–12) and neutral-grip lat pulldowns (2 × 8–12). Skip pulldowns if still fatigued. The full week has 14 back sets before optional Saturday work.
 - Neutral pull-ups have separate targets from overhand work. Previous Thursday machine results now inform the standalone pulldown. Older logged overhand sessions and cable rows remain available on their dates.
 - Tuesday farmer’s carries replace hangs. Start around 40 kg per hand for 2 × 20–30 seconds at RPE 8. Rest 2–3 minutes. Increase the load after two controlled 30-second sets. Old hangs and single carries remain editable on their original dates.

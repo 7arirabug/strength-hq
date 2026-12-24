@@ -50,6 +50,13 @@ function routine(day,mode,pinchWeek,logged,finish){
   if(day==='mon'||day==='fri'){
     get('legext').note='Use a comfortable range without holding lockout. Skip if knee discomfort returns.';
   }
+  if(day==='mon'){
+    rows.splice(rows.indexOf(get('ohp'))+1,0,{
+      id:'push-press',name:'Barbell push press',subtitle:'Explosive · reset each rep',
+      sets:2,reps:'3',rpe:'6–7',group:'support',unit:'reps',seed:40,
+      note:'Practise with the empty bar first. Try 40 kg only if the reps stay quick and controlled. Dip straight down, drive through your legs and finish overhead. Lower under control and reset. Rest 2–3 minutes. Stop at the first slowdown and log only fast reps.'
+    });
+  }
   if(day==='tue'){
     const oldPull=['pull-top','pull-triple','pull-back'].some(id=>logged('tue|'+id+'|'));
     const top=get('pull-top'),back=get('pull-back');
@@ -124,7 +131,7 @@ export function session(date,state,legacy){
   const light=Boolean(state.light[date]) && base.length>0 && !climb;
   const rows=[];
   for(const raw of base){
-    if(raw.hidden || (light && (raw.optional||raw.group==='warmup')))continue;
+    if(raw.hidden || (light && (raw.optional||raw.group==='warmup'||raw.id==='push-press')))continue;
     const slot=day+'|'+raw.id;
     const prior=priorEdit(legacy,date,day,raw.id==='pulldown'?'pull':raw.id);
     const weights=legacy?.startingWeights??{};
@@ -143,7 +150,7 @@ export function session(date,state,legacy){
     const variation=raw.id==='pulldown'?'neutral-pulldown':selected.variant??'';
     const id=raw.id==='pulldown'?'thu|pull|neutral-pulldown':slot+'|'+variation;
     const oldWeight=!prior.customExercise && !prior.name && (prior.variant??'')===variation?prior.weight:null;
-    const seed=oldWeight??weights[id];
+    const seed=oldWeight??weights[id]??selected.seed;
     const row={...selected,slot,id:raw.id,key:id,options,seed:seed!=='' && seed!=null && Number.isFinite(+seed)?+seed:null};
     if(row.id==='farmer'){
       const previousSingle=state.results[id]?.[date]?.values.length===1;
@@ -179,7 +186,7 @@ export function loadType(row){
 }
 export function stepFor(row){
   if(row.id.startsWith('dip'))return 1.25;
-  if(row.id.startsWith('squat') || row.id==='rdl')return 2.5;
+  if(row.id.startsWith('squat') || row.id==='rdl' || row.id==='push-press')return 2.5;
   if(row.id.startsWith('pull') && loadType(row)==='belt')return 1;
   return null;
 }
