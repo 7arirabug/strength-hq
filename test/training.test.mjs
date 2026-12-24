@@ -4,7 +4,8 @@ import {artwork} from '../training/art.js';
 import {readFileSync} from 'node:fs';
 import {fresh,session,monday,weekday,offset,legacyPlan,weekend,planFor,saveResult,recommend,target,loadType,stepFor} from '../training/engine.js';
 import {mapView} from '../training/map.js';
-const mon='2026-12-21',tue='2026-12-22',thu='2026-12-24',sat='2026-12-26';
+// Historical sessions before the Program C switch.
+const mon='2026-12-07',tue='2026-12-08',thu='2026-12-10',sat='2026-12-12';
 const row=(date,id,s=fresh(),legacy)=>session(date,s,legacy).rows.find(r=>r.id===id);
 const record=(values,rpe,weight,step)=>({values,rpe,weight,step});
 
@@ -12,7 +13,7 @@ test('Monday adds explosive triples directly after strict presses with independe
   const s=fresh(),date='2026-12-28',next=offset(date,7);
   const rows=session(date,s).rows;
   const strict=rows.find(r=>r.id==='ohp'),push=rows[rows.indexOf(strict)+1];
-  assert.deepEqual([strict.sets,strict.reps,strict.rpe],[2,'6–8','7–8']);
+  assert.deepEqual([strict.sets,strict.reps,strict.rpe],[2,'6–8','8']);
   assert.equal(push.id,'push-press');
   assert.equal(push.key,'mon|push-press|');
   assert.equal(push.rpe,'6–7');
@@ -38,15 +39,15 @@ test('Monday adds explosive triples directly after strict presses with independe
 test('one continuous prescription across years, with no scheduled RPE ramp or expiry',()=>{
   const s=fresh();
   for(let week=0;week<120;week++){
-    const d=offset(mon,week*7);
+    const d=offset('2026-12-28',week*7);
     assert.equal(weekday(d),0);
     assert.equal(monday(offset(d,6)),d);
     assert.equal(row(d,'dip-top',s).rpe,'8–8.5');
-    assert.equal(row(offset(d,1),'pull-top',s).rpe,'8–8.5');
+    assert.equal(row(offset(d,3),'pull-top',s).rpe,'8–8.5');
     assert.equal(row(offset(d,4),'rdl',s).sets,2);
     assert.deepEqual([2,6].map(i=>session(offset(d,i),s).rows.length),[0,0]);
-    assert.equal(weekend(d,s),week%2?'climb':'away');
-    assert.equal(Boolean(row(offset(d,4),'bouldering',s)),week%2===0);
+    assert.equal(weekend(d,s),week%2?'away':'climb');
+    assert.equal(Boolean(row(offset(d,4),'bouldering',s)),false);
   }
 });
 test('Saturday override only affects that weekend and the Friday climbing option',()=>{
@@ -185,7 +186,7 @@ test('both Friday isolations have independent targets and weekly leg volume is 1
 test('four heavy-day pull sets, alternating grip, and a carry replaces hangs',()=>{
   const s=fresh();
   for(let week=0;week<6;week++){
-    const t=offset(tue,7*week),h=offset(thu,7*week);
+    const t=offset(tue,7*week-42),h=offset(thu,7*week-42);
     const rows=session(t,s).rows;
     assert.deepEqual(rows.slice(0,2).map(r=>[r.sets,r.reps]),[[1,'2–3'],[3,'4–6']]);
     assert.ok(!rows.some(r=>['heavygrip','hang'].includes(r.id)));
@@ -211,42 +212,15 @@ test('four heavy-day pull sets, alternating grip, and a carry replaces hangs',()
   assert.equal(row(tue,'farmer',s).sets,1);
   assert.equal(target(row(tue,'farmer',s)),null);
 });
-test('Friday carries require an explicit choice after four Tuesdays and exclude climbing',()=>{
-  const s=fresh(),fri='2027-01-22',sat=offset(fri,1);
-  for(let n=1;n<=4;n++){
-    const d=offset(fri,-7*n);
-    s.choices['fri|finish|'+d]='carry';
-    assert.equal(session(d,s).canChooseFinish,false);
-    assert.ok(!row(d,'farmer',s));
-  }
-  assert.equal(session(fri,s).canChooseFinish,true);
-  assert.ok(row(fri,'bouldering',s));
-  assert.ok(!row(fri,'farmer',s));
-  s.choices['fri|finish|'+fri]='carry';
-  const carry=row(fri,'farmer',s);
-  assert.equal(session(fri,s).rows.at(-1).id,'farmer');
-  assert.equal(carry.key,'fri|farmer|');
-  assert.equal(carry.seed,32);
-  assert.equal(carry.optional,true);
-  assert.equal(carry.rpe,'7–8');
-  assert.equal(loadType(carry),'hand');
-  assert.ok(!row(fri,'bouldering',s));
-  assert.ok(!row(offset(fri,14),'farmer',s));
-  saveResult(s,carry,fri,record([30,30],8,32,2));
-  assert.equal(planFor(row(offset(fri,4),'farmer',s),offset(fri,4),s).weight,40);
-  assert.equal(planFor(carry,offset(fri,14),s).weight,34);
-  s.weekends[sat]='climb';
-  assert.equal(session(fri,s).canChooseFinish,false);
-  assert.ok(!row(fri,'farmer',s));
-  s.weekends[sat]='volume';
-  assert.ok(row(fri,'farmer',s));
-  s.light[fri]=true;
-  assert.ok(!row(fri,'farmer',s));
-  s.light[fri]=false;
-  for(const finish of ['rest','climb']){
-    s.choices['fri|finish|'+fri]=finish;
-    assert.ok(!row(fri,'farmer',s));
-    assert.equal(Boolean(row(fri,'bouldering',s)),finish==='climb');
+test('Program C retires old Friday carry and climb choices',()=>{
+  const s=fresh(),fri='2027-01-22';
+  for(const mode of ['away','climb','volume','rest']){
+    s.weekends[offset(fri,1)]=mode;
+    for(const choice of ['climb','carry','rest']){
+      s.choices['fri|finish|'+fri]=choice;
+      assert.ok(!row(fri,'bouldering',s));
+      assert.ok(!row(fri,'farmer',s));
+    }
   }
 });
 test('old single carries and hangs remain editable without leaking into two-set targets',()=>{

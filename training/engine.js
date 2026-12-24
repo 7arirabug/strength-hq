@@ -1,3 +1,5 @@
+import {programC,startC} from './program-c.js?v=9005';
+export {startC};
 import { blockTwoRows, exerciseOptions } from '../toolkit/block-two.js?v=498e1a5';
 import { progressionTarget } from '../toolkit/progression.js?v=498e1a5';
 
@@ -15,7 +17,8 @@ export const monday=date=>offset(date,-weekday(date));
 export function weekend(date,state,legacy){
   const sat=offset(monday(date),5);
   const override=state.weekends[sat];
-  if(['away','volume','climb'].includes(override))return override;
+  if(sat>=startC && override==='volume')return 'rest';
+  if(['away','climb',sat>=startC?'rest':'volume'].includes(override))return override;
   const anchor=legacy?.saturdayAnchor || '2026-12-19';
   if(legacy?.saturday==='none')return 'away';
   return legacy?.saturday==='all'||(Date.parse(sat)-Date.parse(anchor))%(14*ms)===0?'climb':'away';
@@ -32,12 +35,10 @@ function priorEdit(legacy,date,day,id){
   matches.sort((a,b)=>parseInt(b)-parseInt(a));
   return legacy.edits[matches[0]]??{};
 }
-// Four Tuesdays from 29 December before adding a second, optional session.
-export const firstCarryFriday='2027-01-22';
-function carry(heavy){
-  const start=heavy?'Start around 40 kg per hand.':'Only on a week without climbing. If pull-ups are progressing and your back feels fresh after legs, try 32–36 kg per hand.';
+function carry(){
+  const start='Start around 40 kg per hand.';
   return {id:'farmer',name:'Farmer’s carries',group:'grip',unit:'sec',sets:2,reps:'20–30',
-    rpe:heavy?'8':'7–8',optional:!heavy,subtitle:heavy?'Heavy · per hand':'Moderate · per hand',
+    rpe:'8',optional:false,subtitle:'Heavy · per hand',
     note:start+' Walk tall without straps. Stop before your grip slips or posture changes. Rest 2–3 minutes. Increase the load after two controlled 30-second sets within the RPE cap.'};
 }
 // The continuous plan shares exercise definitions with the archived block planner.
@@ -73,7 +74,7 @@ function routine(day,mode,pinchWeek,logged,finish){
       note:'Stand at a high cable. Take a shoulder-width overhand grip on a straight bar. Lean forward slightly and hold a soft bend in your elbows. Drive the bar in an arc to your hips, then return slowly to a comfortable stretch.'});
     // Keep old hang entries editable only on dates they were performed.
     const oldHang=logged('tue|hang|')||logged('tue|hang|one-arm-hang');
-    Object.assign(get('farmer'),carry(true));
+    Object.assign(get('farmer'),carry());
     get('hang').note='Previous hang session. New Tuesdays use farmer’s carries.';
     get('wristcurl').note='Do after grip work. A forearm roller can replace wrist curls.';
     get('pinch').note='Alternate weekly with Thursday’s Thumb War. Record the weaker hand.';
@@ -103,7 +104,6 @@ function routine(day,mode,pinchWeek,logged,finish){
       id:'hamcurl',name:'Seated hamstring curls',sets:2,reps:'10–15',rpe:'8–9',group:'support',unit:'reps',
       note:'Alternate with leg extensions to save time. Leave one or two reps in reserve.'
     });
-    if(finish==='carry')rows.push(carry(false));
   }
   if(climb){
     get('paused-dip').reps='8–12';
@@ -115,18 +115,15 @@ function routine(day,mode,pinchWeek,logged,finish){
   return rows;
 }
 
-export function session(date,state,legacy){
+// The former split is only used for calendar dates before Program C.
+function priorSession(date,state,legacy){
   const i=weekday(date),day=days[i],mode=weekend(date,state,legacy);
   const away=i===5 && mode==='away',climb=i===5 && mode==='climb';
   // Keep the grip rotation stable even when one Saturday is manually switched.
   const anchor=legacy?.saturdayAnchor || '2026-12-19';
   const pinchWeek=(Date.parse(offset(monday(date),5))-Date.parse(anchor))%(14*ms)!==0;
   const logged=key=>Boolean(state.results[key]?.[date]);
-  const canChooseFinish=day==='fri' && mode!=='climb' && date>=firstCarryFriday && !state.light[date];
-  const choice=state.choices['fri|finish|'+date];
-  const finish=day!=='fri'||mode==='climb'||state.light[date]?'rest':
-    canChooseFinish && ['rest','climb','carry'].includes(choice)?choice:
-    mode==='away'?'climb':'rest';
+  const finish=day==='fri'&&mode==='away'&&!state.light[date]?'climb':'rest';
   const base=routine(day,mode,pinchWeek,logged,finish);
   const light=Boolean(state.light[date]) && base.length>0 && !climb;
   const rows=[];
@@ -168,7 +165,39 @@ export function session(date,state,legacy){
     }
     rows.push(row);
   }
-  return {date,i,day,mode,away,climb,light,finish,canChooseFinish,rows,title:away?'Weekend away':climb?'Climbing':titles[i]};
+  return {date,i,day,mode,away,climb,light,finish,rows,title:away?'Weekend away':climb?'Climbing':titles[i]};
+}
+
+export function session(date,state,legacy){
+  if(date<startC)return priorSession(date,state,legacy);
+  const i=weekday(date),day=days[i],mode=weekend(date,state,legacy);
+  const {base,...details}=programC(date,day,mode,state);
+  const rows=[];
+  for(const raw of base){
+    if(details.light && (raw.optional||raw.group==='warmup'||['push-press','farmer','teardrop'].includes(raw.id)))continue;
+    const slot=day+'|'+raw.id;
+    const {alternative,...standard}=raw;
+    const options=alternative?[standard,{...standard,...alternative}]:[standard];
+    // Travel-only choices and the introductory set should not leak into later dates.
+    const dated=raw.id==='teardrop'||(day==='thu'&&raw.id==='wristcurl');
+    const choiceKey=dated?slot+'|'+date:slot;
+    const selected=options.find(o=>o.variant===state.choices[choiceKey])??standard;
+    const key=slot+'|'+(selected.variant??'');
+    const row={...selected,key,slot,choiceKey,options};
+    if(raw.bonus){
+      const recorded=state.results[key]?.[date]?.values.length;
+      if(recorded===2||state.choices[slot+'|sets|'+date]===2)row.sets=2;
+      if(row.sets===2)row.subtitle='Travel week · two sets';
+    }
+    if(!details.light && state.results[key]?.[date]?.values.length===3 && ['incline','hammer'].includes(raw.id))row.sets=3;
+    if(details.light){
+      row.sets=Math.ceil(row.sets/2);
+      row.rpe='≤6';
+      row.note='Use a lighter load. Leave at least four reps in reserve. '+row.note;
+    }
+    rows.push(row);
+  }
+  return {date,i,day,mode,rows,...details};
 }
 
 export function unit(row){
@@ -179,12 +208,13 @@ export function prescription(row){
   return row.sets+' × '+row.reps+suffix;
 }
 export function loadType(row){
-  if(row.id==='abs'||row.variant==='one-arm-hang')return 'body';
+  if(row.body||row.id==='abs'||row.variant==='one-arm-hang')return 'body';
   if(['neutral','pronated'].includes(row.variant)||(!row.variant && ['pull','pull-back','pull-top','pull-triple','dip','dip-top','dip-back','hang'].includes(row.id)))return 'belt';
-  if(row.id==='farmer'||row.id==='pinch')return 'hand';
+  if(row.id==='farmer'||row.id==='pinch'||row.id==='hammer'||(row.id==='bulgarian'&&!row.variant))return 'hand';
   return 'load';
 }
 export function stepFor(row){
+  if(row.id==='ohp')return 2.5;
   if(row.id.startsWith('dip'))return 1.25;
   if(row.id.startsWith('squat') || row.id==='rdl' || row.id==='push-press')return 2.5;
   if(row.id.startsWith('pull') && loadType(row)==='belt')return 1;
@@ -212,18 +242,22 @@ export function recommend(row,record){
   const reduce=rpe>t.cap||values.some(n=>n<t.min);
   if(reduce){
     const lower=change(-1);
-    const easier=row.variant==='l-sit'?'Tuck your knees.':row.variant==='one-arm-hang'?'Use more assistance.':'Shorten the rollout.';
+    const easier=row.id==='teardrop'?'Use more band assistance and a comfortable depth.':
+      row.id==='tib'?'Use a lighter band.':row.variant==='l-sit'?'Tuck your knees.':row.variant==='one-arm-hang'?'Use more assistance.':'Shorten the rollout.';
     const text=body?easier:hasWeight&&weight===0?'Use assistance or an easier variation.':
       lower!=null?'Try '+kg(row,lower)+'.':'Reduce by one available step.';
     return {action:'Ease off',weight:lower,values:base,text:text+' Rebuild at '+dose(base)+'.'};
   }
+  if(row.intro)return {action:'Check comfort',weight:null,values:[15],
+    text:'Only build to 2 × 15 if your knees stay comfortable through the next day. Keep the same assistance.'};
   const maxed=values.every(n=>n>=t.max);
   if(t.top && (!maxed||rpe>8)){
     return {action:'Repeat',weight,values:[3],text:'Same load. Aim for 3 clean reps. Stop at the effort cap.'};
   }
   if(maxed){
     const more=change(1);
-    const harder=row.variant==='l-sit'?'Extend your legs slightly.':row.variant==='one-arm-hang'?'Use a little less assistance.':'Pause at your longest controlled reach.';
+    const harder=row.id==='teardrop'?'Use slightly less assistance if your knees stayed comfortable.':
+      row.id==='tib'?'Use a slightly stronger band.':row.variant==='l-sit'?'Extend your legs slightly.':row.variant==='one-arm-hang'?'Use a little less assistance.':'Pause at your longest controlled reach.';
     const text=body?harder:more!=null?'Try '+kg(row,more)+'.':step!=null?'Add '+step+' kg.':'Add the smallest available increment.';
     return {action:body?'Build control':'Add weight',weight:more,values:base,text:text+' Aim for '+dose(base)+'.'};
   }
@@ -235,19 +269,36 @@ function shortened(row){
   return row.key==='tue|pull-back|'||row.slot==='sat|dip';
 }
 export function planFor(row,date,state){
-  const history=state.results[row.key]??{};
+  // A moved exercise can use a matching pre-switch result, never another
+  // Program C day or a different grip. Reading history does not rewrite it.
+  const history={...state.results[row.key]};
+  if(row.previous){
+    for(const [d,result] of Object.entries(state.results[row.previous]??{})){
+      if(d<startC)history[d]??=result;
+    }
+  }
   const current=history[date];
   const lastDate=Object.keys(history).filter(d=>d<date).sort().at(-1);
   if(!target(row))return {};
   const last=history[lastDate];
   // Keep the two lowest counts and the original peak effort when moving to
   // two sets. A missed third set must still prevent a weight increase.
-  const adjusted=last && shortened(row) && row.sets===2 && last.values.length===3
+  const adjusted=last && (shortened(row)||['incline','hammer'].includes(row.id)) && row.sets===2 && last.values.length===3
     ? {...last,values:[...last.values].sort((a,b)=>a-b).slice(0,2)} : last;
-  const next=adjusted && adjusted.values.length===row.sets?recommend(row,adjusted):null;
+  let next=adjusted && adjusted.values.length===row.sets?recommend(row,adjusted):null;
+  // Build the extra set before raising the load on longer days.
+  if(date>=startC && last && last.values.length<row.sets){
+    const t=target(row);
+    const expanded={...last,values:[...last.values.map(n=>Math.min(n,t.max)),...Array(row.sets-last.values.length).fill(t.min)]};
+    const check=recommend(row,expanded);
+    const build=row.id==='teardrop'?'Add the second set only if your knees stayed comfortable. Keep the same band assistance.':
+      'Keep the same effort. Start the additional sets at '+t.min+' '+unit(row)+'.';
+    next=check.action==='Ease off'?check:{action:'Build sets',weight:last.weight,values:expanded.values,
+      text:build};
+  }
   // A single old carry can inform the load, never trigger a two-set increase.
   const priorCarry=row.id==='farmer' && last?.values.length===1?last.weight:null;
-  return {current,last,lastDate,next,weight:next?next.weight:priorCarry??row.seed};
+  return {current,last,lastDate,next,weight:next?next.weight:priorCarry??row.seed??null};
 }
 export function saveResult(state,row,date,record){
   const result=recommend(row,record);

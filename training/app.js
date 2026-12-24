@@ -1,12 +1,13 @@
-import {firstCarryFriday,key,days,fresh,legacyPlan,localDate,offset,monday,session,unit,prescription,loadType,stepFor,kg,target,recommend,planFor,saveResult} from './engine.js?v=9004';
-import {mapView} from './map.js?v=9003';
+import {startC,key,days,fresh,legacyPlan,localDate,offset,monday,session,unit,prescription,loadType,stepFor,kg,target,recommend,planFor,saveResult} from './engine.js?v=9005';
+import {mapView} from './map.js?v=9005';
 import {escape as h,byId,field,select,message} from '../toolkit/ui.js';
-import {artwork} from './art.js';
+import {artwork} from './art.js?v=9005';
 import {initTools} from '../toolkit/tools.js?v=9000';
 import {backup,download,programKey,legacyKeys} from '../toolkit/storage.js';
 
 const view=byId('view'),sheet=byId('sheet');
 let today=localDate(),date=today,mapType='top',program,legacy,saved=null,state=fresh(),writable=true;
+if(location.hash==='#program-c')date=today<startC?startC:monday(today);
 function read(){
   try{
     saved=localStorage.getItem(key);
@@ -80,31 +81,26 @@ function exercise(row,i){
 }
 function training(){
   const s=session(date,state,legacy);
-  const cue=s.away?'Weekend off. No catch-up sets needed.':s.light?'Use about half your sets. Keep four reps in reserve.':s.climb?'Climbing replaces extra pulls. Keep the dips easy.':s.i===3 && session(offset(date,1),state,legacy).finish==='climb'?'Climbing Friday? Skip finger curls today. Keep two reps in reserve on dips and pulls.':cues[s.i];
-  const control=s.i===5?`<div class="switch weekend">${[['volume','Volume'],['climb','Climbing'],['away','Away']].map(([id,text])=>`<button data-mode="${id}" aria-pressed="${s.mode===id}">${text}</button>`).join('')}</div>`:'';
-  let afterLegs='';
-  if(s.canChooseFinish){
-    const choices=[['rest','Legs only'],['climb','Climb'],['carry','Carries']];
-    afterLegs=`<p class="cue">After legs · Choose carries only on non-climbing weeks if your back feels fresh and pull-ups are progressing.</p>
-      <div class="switch weekend" role="group" aria-label="After legs">${choices.map(([id,text])=>`<button data-finish="${id}" aria-pressed="${s.finish===id}">${text}</button>`).join('')}</div>`;
-  }else if(s.day==='fri' && !s.light && s.mode!=='climb' && date<firstCarryFriday){
-    afterLegs=`<p class="cue">Tuesday carries only for now. From ${short(firstCarryFriday)}, you can add Friday carries on weeks without climbing.</p>`;
-  }
+  const cue=s.programC?s.cue:s.away?'Weekend off. No catch-up sets needed.':s.light?'Use about half your sets. Keep four reps in reserve.':s.climb?'Climbing replaces extra pulls. Keep the dips easy.':s.i===3 && session(offset(date,1),state,legacy).finish==='climb'?'Climbing Friday? Skip finger curls today. Keep two reps in reserve on dips and pulls.':cues[s.i];
+  const modes=s.programC?[['climb','Bouldering'],['rest','Rest'],['away','Away']]:[['volume','Volume'],['climb','Climbing'],['away','Away']];
+  const control=s.i===5?`<div class="switch weekend" role="group" aria-label="Saturday plans">${modes.map(([id,text])=>`<button data-mode="${id}" aria-pressed="${s.mode===id}">${text}</button>`).join('')}</div>`:
+    s.canClimb?`<div class="switch weekend" role="group" aria-label="Travel week Monday"><button data-climb="no" aria-pressed="${!s.mondayClimb}">Gym only</button><button data-climb="yes" aria-pressed="${s.mondayClimb}">Gym + bouldering</button></div>`:'';
+  const preview=!s.programC && today<startC?`<button class="next" data-day="${startC}"><span>Starts Monday · 28 Dec</span><strong>Preview Program C ${chevron}</strong></button>`:'';
   const light=s.rows.length && !s.climb?`<div class="switch effort"><button data-effort="normal" aria-pressed="${!s.light}">Normal</button><button data-effort="light" aria-pressed="${s.light}">Light</button></div>`:'';
   let last='';
   const list=s.rows.map((row,i)=>{
     const section=row.location==='home'?'At home':row.id==='bouldering'?'Climbing':row.group==='warmup'?'Power':row.group==='main'?'Main lifts':row.group==='grip'?'Grip & forearms':'Accessories';
-    let header=last===section?'':`<div class="list-head"><h2>${section}</h2><span>Sets × ${row.id==='bouldering'?'time':row.group==='grip'?'goal':'reps'}</span><span>RPE</span></div>`;
+    let header=last===section?'':`<div class="list-head"><h2>${section}</h2><span>Sets × ${row.id==='bouldering'?'time':row.unit==='sec'?'time':'reps'}</span><span>RPE</span></div>`;
     last=section;
     return header+exercise(row,i);
   }).join('');
   let n=offset(date,1);
   while(!session(n,state,legacy).rows.length)n=offset(n,1);
   const art=artwork(s);
-  view.innerHTML=week()+`<section aria-label="Training session">
-    <div class="hero"><button class="art" data-art="${art.scene}" aria-label="View artwork · ${art.alt}"><img fetchpriority="high" src="${art.src}" alt="${art.alt}"></button><div><span class="overline">${when(date,{weekday:'long'})} · ${s.away?'Rest':heading[s.i]}</span>
+  view.innerHTML=preview+week()+`<section aria-label="Training session">
+    <div class="hero"><button class="art" data-art="${art.scene}" aria-label="View artwork · ${art.alt}"><img fetchpriority="high" src="${art.src}" alt="${art.alt}"></button><div><span class="overline">${when(date,{weekday:'long'})} · ${s.programC?'Program C':s.away?'Rest':heading[s.i]}</span>
     <h1>${s.title}</h1>${light}</div></div>${control}
-    <p class="cue">${cue}</p>${afterLegs}
+    <p class="cue">${cue}</p>
     ${list?'<div class="list">'+list+'</div><p class="hint">Tap an exercise for technique and your next target.</p>':
     `<button class="next" data-day="${n}"><span>Next session · ${short(n)}</span><strong>${session(n,state,legacy).title} ${chevron}</strong></button>`}
     </section>`;
@@ -129,6 +125,7 @@ function edit(i){
   const s=session(date,state,legacy),row=s.rows[i],t=target(row);
   const plan=planFor(row,date,state),record=plan.current,step=record?.step??plan.last?.step??stepFor(row);
   const mode=loadType(row),belt=mode==='belt';
+  const sets=row.bonus&&!record?select('Working sets','sets',[[2,'2 sets'],[3,'3 sets if fresh']],row.sets):'';
   const swap=row.options.length>1?select('Variation','variant',row.options.map(o=>[o.variant??'',o.name]),row.variant??''):'';
   const desc=`<p class="dose">${h(prescription(row))} · ${/^[0-9≤]/.test(row.rpe)?'RPE ':''}${h(row.rpe)}</p>`;
   const prior=plan.next?`<div class="prior"><small>${short(plan.lastDate)} · ${h(kg(row,plan.last.weight))} ${plan.last.values.join('/')} · RPE ${plan.last.rpe}</small><p>${h(plan.next.text)}</p></div>`:'';
@@ -136,7 +133,7 @@ function edit(i){
   let form='';
   if(t){
     const count=Array.from({length:t.sets},(_,j)=>field((unit(row)==='sec'?'Seconds':unit(row)==='rounds'?'Rounds':'Reps')+(t.sets===1?'':' · '+(j+1)),'count',record?.values[j]??'','type="number" step="1" min="0" max="3600" required inputmode="numeric"')).join('');
-    const weight=mode==='body'?'':field(belt?'Added kg':mode==='hand'?'Kg per hand':'Weight (kg)','weight',record?.weight??plan.weight??'','type="number" step="any" min="0" max="1000" inputmode="decimal" placeholder="Optional"');
+    const weight=mode==='body'?'':field(belt||row.subtitle==='Added plates'?'Added kg':mode==='hand'?'Kg per hand':'Weight (kg)','weight',record?.weight??plan.weight??'','type="number" step="any" min="0" max="1000" inputmode="decimal" placeholder="Optional"');
     const increment=mode==='body'?'':field('Step (kg)','step',step??'','type="number" step="any" min="0.01" max="50" inputmode="decimal" placeholder="Smallest"');
     const side=/per hand|per leg/.test(row.reps)||row.variant==='one-arm-hang';
     form=`<form><h3>${record?'Saved result':'How did it go?'} <small>· ${short(date)}</small></h3>
@@ -149,10 +146,15 @@ function edit(i){
       <p class="helper">Preview only until you apply. Targets stay on this device.</p>
       ${record?'<button type="button" class="link" data-clear>Remove this result</button>':''}</form>`;
   }
-  show(row.name,desc+swap+prior+note+form);
+  show(row.name,desc+sets+swap+prior+note+form);
+  const count=sheet.querySelector('[name=sets]');
+  if(count)count.onchange=()=>{
+    try{change(copy=>{copy.choices[row.slot+'|sets|'+date]=Number(count.value);});draw();edit(i);}
+    catch(e){count.value=row.sets;sheet.querySelector('.dose').textContent=e.message;}
+  };
   const toggle=sheet.querySelector('[name=variant]');
   if(toggle)toggle.onchange=()=>{
-    try{change(copy=>{copy.choices[row.slot]=toggle.value;});draw();edit(i);}
+    try{change(copy=>{copy.choices[row.choiceKey??row.slot]=toggle.value;});draw();edit(i);}
     catch(e){toggle.value=row.variant??'';sheet.querySelector('.dose').textContent=e.message;}
   };
   if(!t)return;
@@ -200,7 +202,7 @@ function options(){
     <button data-calculators>Strength calculators ${chevron}</button>
     <button data-export>Export training data</button></div>
     <p class="note">Targets stay on this device. Tap an exercise to change the variation or check a result. The preview updates as you type. Apply it only if you want to carry the target forward.</p>
-    <p class="note">Saturdays alternate between Climbing and Away. Choose Volume for a lifting-only Saturday. A light day keeps your regular targets intact.</p>
+    <p class="note">Program C starts 28 December 2026. Saturdays alternate between Bouldering and Away. Pick Rest for a free Saturday at home. Away enables Monday climbing and optional extra Thursday sets. Light keeps your regular targets intact.</p>
     <output role="status"></output>`);
   sheet.querySelector('[data-calculators]').onclick=calculators;
   const status=sheet.querySelector('output');
@@ -213,9 +215,9 @@ function options(){
     const lines=s.rows.map(row=>{
       const plan=planFor(row,date,state);
       const note=label(row,plan);
-      return row.name+(row.id==='farmer'?' · per hand':'')+' · '+prescription(row)+' · '+(/^[0-9≤]/.test(row.rpe)?'RPE ':'')+row.rpe+(row.optional?' · Optional':'')+(note?' · '+note:'');
+      return (row.location==='home'?'Home · ':'')+row.name+(row.subtitle?' · '+row.subtitle:'')+' · '+prescription(row)+' · '+(/^[0-9≤]/.test(row.rpe)?'RPE ':'')+row.rpe+(row.optional?' · Optional':'')+(note?' · '+note:'');
     });
-    const text=[short(date)+' · '+s.title,...lines].join('\n');
+    const text=[short(date)+(s.programC?' · Program C':'')+' · '+s.title,...(s.programC?[s.cue]:[]),...lines].join('\n');
     try{await navigator.clipboard.writeText(text);sheet.close();message('Session copied. Paste into Notes.');}
     catch{status.innerHTML='<textarea readonly rows="8" aria-label="Session for Notes">'+h(text)+'</textarea>';status.firstChild.select();}
   };
@@ -234,7 +236,7 @@ view.onclick=e=>{
     }
     if(data.day)date=data.day;
     if(data.mode)change(copy=>{copy.weekends[date]=data.mode;});
-    if(data.finish)change(copy=>{copy.choices['fri|finish|'+date]=data.finish;});
+    if(data.climb)change(copy=>{copy.choices['mon|climb|'+date]=data.climb==='yes';});
     if(data.effort)change(copy=>{copy.light[date]=data.effort==='light';});
     if(data.map)mapType=data.map;
     if(data.lift!=null){edit(Number(data.lift));return;}

@@ -7,6 +7,6 @@ const scenes={
   rest:'Vegeta resting at sunset'
 };
 export function artwork(session){
-  const scene=session.away?'rest':({mon:'push',tue:'pull',thu:'upper',fri:'legs',sat:'climb'}[session.day]||'rest');
+  const scene=session.scene||(session.away?'rest':({mon:'push',tue:'pull',thu:'upper',fri:'legs',sat:'climb'}[session.day]||'rest'));
   return {scene,src:'training/art/'+scene+'.webp',alt:scenes[scene]};
 }

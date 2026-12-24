@@ -2,29 +2,29 @@
 
 An ongoing mobile training plan. Open [Training](https://7arirabug.github.io/strength-hq/) or the [progression map](https://7arirabug.github.io/strength-hq/#progress). No start confirmation, block duration or weekly increase in effort is needed.
 
-## Using the plan
+## Program C
 
-- Select a day. Monday covers weighted dips and squats, Tuesday neutral-grip pull-ups and grip, Thursday upper body and Friday lower body. Home Saturdays default to Climbing (two easy paused dip sets and 30–60 minutes of bouldering). Choose Volume for two sets each of dips and pulls without climbing. Every other Saturday defaults to Away with an optional Friday climb. Switch any Saturday independently. Rest days have a shortcut to the next session.
-- Choose Light when needed. This removes optional work and jumps, roughly halves the other sets and caps RPE at 6. Switching back restores regular targets. Climbing mode replaces Saturday lifting with easy paused dips and recreational climbing.
-- Tap an exercise to see instructions or choose an alternative. Enter the reps or seconds for each set, peak RPE and optional load. Check the preview without saving or apply the result for the next matching session. Edit the same date to correct an entry. Use the three-dot menu to copy a session into Notes or export data.
-- Progress each exercise, day, set type and variation independently. The last earlier result sets the next target. Missing several weeks never multiplies a load increase. The weight step is editable. If no weight is entered, follow the suggested change. Bodyweight work progresses through range, assistance or time.
-- Monday top sets use RPE 8–8.5 and Tuesday uses 7.5–8.5. A clean triple at 8 or less permits a small increase. Repeat a triple at 8.5 or an in-range double. A missed minimum or exceeding the cap calls for a reduction. Back-offs, accessories and timed work progress across the prescribed range before increasing load.
-- Tap the session illustration to see the full artwork. Training uses static HTML, CSS and JavaScript with no build or runtime dependencies.
+[Preview Program C](https://7arirabug.github.io/strength-hq/#program-c). The calendar switches to the new split on Monday 28 December 2026. Previous dates retain their original exercises. The plan continues without timed peaks or deloads.
 
-## Weekly priorities
+| Day | Main work | Additional work |
+| --- | --- | --- |
+| Monday · Upper A | Heavy dips, volume neutral pull-ups, military press and push press | Neutral supported rows, carries, side delts, overhead triceps, strict curls and home grip |
+| Tuesday · Lower A | Jumps and heavy squats | Assisted teardrop squats, leg curls and extensions, adductors, standing calves, tib raises, face pulls and ab wheel |
+| Thursday · Upper B | Heavy neutral pull-ups and volume dips | Wide supported rows, incline press, pulldowns or pullovers, side delts, overhead triceps, hammer and reverse curls, home grip |
+| Friday · Lower B | Countermovement jumps, volume squats and Romanian deadlifts | Supported split squats, leg curls and extensions, standing calves, tib raises and ab wheel |
+| Saturday | Optional bouldering for 45–75 minutes | No extra lifting |
+| Wednesday and Sunday | Recovery | Rest day shortcut to the next session |
 
-- Monday keeps the strict overhead press, followed by barbell push presses for 2 × 3 at RPE 6–7. Start with the empty bar and work toward 40 kg if speed allows. Count only fast reps. Rest 2–3 minutes between sets. Push presses progress separately and drop out on Light days.
-- Tuesday uses neutral-grip weighted pull-ups (1 × 2–3 plus 3 × 4–6), chest-supported rows with tucked elbows (2 × 8–12) and standing cable lat pullovers (2 × 12–15). Thursday uses neutral-grip pull-ups (2 × 5–8), wider chest-supported rows (2 × 10–12) and neutral-grip lat pulldowns (2 × 8–12). Skip pulldowns if still fatigued. The full week has 14 back sets before optional Saturday work.
-- Neutral pull-ups have separate targets from overhand work. Previous Thursday machine results now inform the standalone pulldown. Older logged overhand sessions and cable rows remain available on their dates.
-- Tuesday farmer’s carries replace hangs. Start around 40 kg per hand for 2 × 20–30 seconds at RPE 8. Rest 2–3 minutes. Increase the load after two controlled 30-second sets. Old hangs and single carries remain editable on their original dates.
-- From 22 January 2027, after four introductory Tuesdays, choose Carries under After legs on a non-climbing Friday if recovery and pull-up progress allow. Start at 32–36 kg per hand for 2 × 20–30 seconds at RPE 7–8. The choice applies to that Friday only. Light mode and Saturday climbing exclude the Friday carry.
-- Plate pinches and Thumb War alternate weekly. Skip optional Thursday finger curls before a Friday climb.
-- Friday includes two seated curl sets and two leg extension sets after split squats. Each has its own progression. Monitor knee comfort and Monday squat performance.
-- Earlier three-set Tuesday back-offs and Saturday dips stay editable. For two-set targets, the app uses the two lowest rep counts and original peak RPE.
+- Begin Tuesday teardrop squats with one band-assisted set of 15. Use two sets of 15–25 only if comfortable through the next day. Choose the introductory variation again if needed. Optional adductor work appears on 12 January after two weeks. Tib raises use a resistance band twice a week.
+- Home grip on Monday and Thursday includes wrist curls, wrist extensions and Golden Grip Thumb War. Monday has two 20–30 second carries and the option to replace wrist curls with the forearm roller.
+- Saturdays alternate between Bouldering and Away. Rest skips climbing without travel adjustments. Pick Away to enable the option to climb later on Monday, which removes carries and wrist curls and lowers pulling effort. On travel Thursdays the incline and hammer curl entries allow two or three sets. Barbell finger curls can replace wrist curls that day.
+- Tap an exercise to see technique, change an available variation or check a result. Enter reps or seconds per set, peak RPE and optional load. Apply to save, or close to discard the preview. The menu copies the session into Notes or exports the data.
+- Dips and neutral pull-ups use 2–3 reps for the top set. Squats use 3. Increase after a clean triple at RPE 8 or less. Repeat an in-range double or a triple at 8.5. Reduce after a missed minimum or exceeding the cap. Build other sets across their range before increasing load. Light days reduce sets, skip explosive work and cap effort at RPE 6 without changing saved progression.
+- Matching pre-switch records follow the lift to its new day. Variations, top sets, back-offs and volume work are separate. Increasing the set count builds the extra sets first. When returning from three to two sets the planner considers the two lowest results and peak RPE.
 
 ## Data and tools
 
-The new planner stores dated results, exercise choices, light sessions and weekend overrides in the browser under `strength-hq-training-v1`. Existing program storage stays untouched. The planner reads available starting weights, standard exercise alternatives, compatible weight overrides and Saturday availability from the prior program. Old custom exercises, block settings and diary entries remain in the original storage and export. They do not determine the new progression. Targets are local to the current browser. There is no automatic cloud sync. Export is an archive, with no automatic restore.
+The new planner stores dated results, exercise choices, light sessions and weekend overrides in the browser under `strength-hq-training-v1`. Existing program storage stays untouched. Earlier dates read compatible starting weights and alternatives from the prior program. Program C uses its own starting suggestions, compatible results and existing Saturday availability. Old custom exercises, block settings and diary entries remain in the original storage and export. They do not determine the new progression. Targets are local to the current browser. There is no automatic cloud sync. Export is an archive, with no automatic restore.
 
 The menu includes five strength calculators. The squat analyzer lives in its [separate repository](https://github.com/7arirabug/strength-form). Over 9000 does not read or delete previously saved video records. The training export retains its original file format for compatibility.
 

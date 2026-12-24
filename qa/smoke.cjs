@@ -21,11 +21,12 @@ async function smoke() {
     });
     const nav = name => p.locator('nav').getByRole('link',{name,exact:true}).click();
     const text = sel => p.locator(sel).innerText();
+    await p.clock.setFixedTime(new Date('2026-12-28T12:00:00'));
     await p.goto(origin);
     await nav('Training');
     assert.equal(await p.locator('.week button').count(),7);
     assert.equal(await p.title(),'Over 9000');
-    for (const [i,name] of ['push','pull','rest','upper','legs'].entries()) {
+    for (const [i,name] of ['push','legs','rest','pull','legs'].entries()) {
       await p.locator('.week button').nth(i).click();
       const art=p.locator('.hero img');
       assert.match(await art.getAttribute('src'),new RegExp(name+'[.]webp$'));
@@ -33,17 +34,22 @@ async function smoke() {
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
     }
     await p.locator('.week button').nth(1).click();
-    assert.match(await text('[data-lift="0"]'),/Top set · Neutral grip/);
-    assert.match(await text('[data-lift="1"]'),/3 × 4–6/);
-    await p.getByText('Cable lat pullover',{exact:true}).click();
-    assert.match(await text('#sheet'),/2 × 12–15 · RPE 8–9/);
-    assert.equal(await p.locator('#sheet [name=count]').count(),2);
+    assert.match(await text('#view'),/Band-assisted teardrop squats/);
+    assert.match(await text('#view'),/Tibialis raises/);
+    await p.locator('.lift').filter({hasText:'teardrop squats'}).first().click();
+    assert.match(await text('#sheet'),/1 × 15 · RPE 7/);
+    assert.equal(await p.locator('#sheet [name=weight]').count(),0);
     await p.locator('#sheet [data-close]').click();
     await p.locator('.week button').nth(3).click();
-    assert.match(await text('#view'),/Neutral-grip weighted pull-ups/);
+    assert.match(await text('[data-lift="0"]'),/Top set · Neutral grip/);
+    assert.match(await text('[data-lift="1"]'),/3 × 4–6/);
     assert.match(await text('#view'),/Chest-supported rows/);
-    await p.getByText('Neutral-grip lat pulldown',{exact:true}).click();
-    assert.match(await text('#sheet'),/2 × 8–12 · RPE 7–8/);
+    assert.match(await text('#view'),/Golden Grip Thumb War/);
+    await p.locator('.lift').filter({hasText:'Neutral-grip lat pulldown'}).click();
+    assert.match(await text('#sheet'),/2 × 8–12 · RPE 8/);
+    await p.locator('#sheet [name=variant]').selectOption('pullover');
+    assert.match(await text('#sheet'),/2 × 12–15 · RPE 8–9/);
+    assert.equal(await p.locator('#sheet [name=count]').count(),2);
     await p.locator('#sheet [data-close]').click();
     await p.locator('.week button').first().click();
     await p.locator('[data-lift="1"]').click();
@@ -59,12 +65,21 @@ async function smoke() {
     assert.match(await text('[data-lift="1"]'),/≤6/);
     await p.locator('.week button').nth(5).click();
     await p.locator('[data-mode=climb]').click();
-    assert.match(await text('#view'),/Paused bodyweight dips/);
+    assert.match(await text('#view'),/45–75 min/);
     await p.locator('[data-art=climb]').click();
     await sheet.locator('.poster').evaluate(img=>img.decode());
     await sheet.locator('[data-close]').click();
-    await p.locator('[data-mode=volume]').click();
-    assert.match(await text('#view'),/Pronated weighted pull-ups/);
+    await p.locator('[data-mode=away]').click();
+    await p.locator('.week button').nth(3).click();
+    await p.locator('.lift').filter({hasText:'Hammer curls'}).click();
+    await p.locator('#sheet [name=sets]').selectOption('2');
+    assert.equal(await p.locator('#sheet [name=count]').count(),2);
+    await p.locator('#sheet [data-close]').click();
+    await p.locator('.week button').first().click();
+    await p.locator('[data-effort=normal]').click();
+    await p.locator('[data-climb=yes]').click();
+    assert.doesNotMatch(await text('#view'),/Farmer’s carries/);
+    assert.match(await text('#view'),/45–60 min/);
     await nav('Progression');
     for (const id of ['time','reps','top']) {
       await p.locator('[data-map='+id+']').click();
