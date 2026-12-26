@@ -1,4 +1,4 @@
-import {startC,key,days,fresh,legacyPlan,localDate,offset,monday,session,unit,prescription,loadType,stepFor,kg,target,recommend,planFor,saveResult} from './engine.js?v=9008';
+import {startC,key,days,fresh,legacyPlan,localDate,offset,monday,session,unit,prescription,loadType,stepFor,kg,target,recommend,planFor,saveResult} from './engine.js?v=9009';
 import {mapView} from './map.js?v=9005';
 import {escape as h,byId,field,select,message} from '../toolkit/ui.js';
 import {artwork} from './art.js?v=9005';
@@ -125,7 +125,8 @@ function edit(i){
   const s=session(date,state,legacy),row=s.rows[i],t=target(row);
   const plan=planFor(row,date,state),record=plan.current,step=record?.step??plan.last?.step??stepFor(row);
   const mode=loadType(row),belt=mode==='belt';
-  const sets=row.bonus&&!record?select('Working sets','sets',[[2,'2 sets'],[3,'3 sets if fresh']],row.sets):'';
+  const setChoices=row.id==='pull'?[[3,'3 sets'],[2,'2 sets if fatigued']]:[[2,'2 sets'],[3,'3 sets if fresh']];
+  const sets=row.bonus&&!record?select('Working sets','sets',setChoices,row.sets):'';
   const swap=row.options.length>1?select('Variation','variant',row.options.map(o=>[o.variant??'',o.name]),row.variant??''):'';
   const desc=`<p class="dose">${h(prescription(row))} · ${/^[0-9≤]/.test(row.rpe)?'RPE ':''}${h(row.rpe)}</p>`;
   const prior=plan.next?`<div class="prior"><small>${short(plan.lastDate)} · ${h(kg(row,plan.last.weight))} ${plan.last.values.join('/')} · RPE ${plan.last.rpe}</small><p>${h(plan.next.text)}</p></div>`:'';
@@ -149,7 +150,20 @@ function edit(i){
   show(row.name,desc+sets+swap+prior+note+form);
   const count=sheet.querySelector('[name=sets]');
   if(count)count.onchange=()=>{
-    try{change(copy=>{copy.choices[row.slot+'|sets|'+date]=Number(count.value);});draw();edit(i);}
+    // Let lifters add a set after entering the first two without retyping them.
+    const draft=new FormData(f);
+    try{
+      change(copy=>{copy.choices[row.slot+'|sets|'+date]=Number(count.value);});
+      draw();edit(i);
+      const updated=sheet.querySelector('form');
+      for(const field of f.elements){
+        if(field.name && field.name!=='count' && field.value!==field.defaultValue)
+          updated.elements.namedItem(field.name).value=field.value;
+      }
+      const reps=draft.getAll('count');
+      updated.querySelectorAll('[name=count]').forEach((input,j)=>{input.value=reps[j]??'';});
+      updated.dispatchEvent(new Event('input'));
+    }
     catch(e){count.value=row.sets;sheet.querySelector('.dose').textContent=e.message;}
   };
   const toggle=sheet.querySelector('[name=variant]');

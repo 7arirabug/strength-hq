@@ -1,4 +1,4 @@
-import {programC,startC} from './program-c.js?v=9008';
+import {programC,startC} from './program-c.js?v=9009';
 export {startC};
 import { blockTwoRows, exerciseOptions } from '../toolkit/block-two.js?v=498e1a5';
 import { progressionTarget } from '../toolkit/progression.js?v=498e1a5';
@@ -188,10 +188,11 @@ export function session(date,state,legacy){
       const recorded=state.results[key]?.[date]?.values.length;
       const chosen=recorded??state.choices[slot+'|sets|'+date];
       if(chosen===2||chosen===3)row.sets=chosen;
-      if(raw.id==='hammer')row.subtitle='Per hand · travel week';
+      if(raw.id==='pull')row.subtitle=recorded?undefined:row.sets===3?'Two sets if fatigued':'Reduced to two sets';
+      else if(raw.id==='hammer')row.subtitle='Per hand · travel week';
       else if(row.sets===2)row.subtitle='Travel week · two sets';
     }
-    if(!details.light && state.results[key]?.[date]?.values.length===3 && ['incline','hammer'].includes(raw.id))row.sets=3;
+    if(!details.light && state.results[key]?.[date]?.values.length===3 && variableSets(row))row.sets=3;
     if(details.light){
       row.sets=Math.ceil(row.sets/2);
       row.rpe='≤6';
@@ -271,6 +272,9 @@ export function recommend(row,record){
   next[next.indexOf(Math.min(...next))]++;
   return {action:row.unit==='sec'?'Add time':unit(row)==='rounds'?'Add a round':'Add a rep',weight,values:next,text:'Same load. Aim for '+dose(next)+'.'};
 }
+function variableSets(row){
+  return row.slot==='mon|pull'||['incline','hammer'].includes(row.id);
+}
 function shortened(row){
   return row.key==='tue|pull-back|'||row.slot==='sat|dip';
 }
@@ -289,7 +293,7 @@ export function planFor(row,date,state){
   const last=history[lastDate];
   // Keep the two lowest counts and the original peak effort when moving to
   // two sets. A missed third set must still prevent a weight increase.
-  const adjusted=last && (shortened(row)||['incline','hammer'].includes(row.id)) && row.sets===2 && last.values.length===3
+  const adjusted=last && (shortened(row)||variableSets(row)) && row.sets===2 && last.values.length===3
     ? {...last,values:[...last.values].sort((a,b)=>a-b).slice(0,2)} : last;
   let next=adjusted && adjusted.values.length===row.sets?recommend(row,adjusted):null;
   // Build the extra set before raising the load on longer days.

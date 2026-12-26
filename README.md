@@ -15,6 +15,7 @@ An ongoing mobile training plan. Open [Training](https://7arirabug.github.io/str
 | Saturday | Optional bouldering for 45–75 minutes | No extra lifting |
 | Wednesday and Sunday | Recovery | Rest day shortcut to the next session |
 
+- Monday’s neutral pull-ups start at 3 × 5–8 at RPE 7–8 from week one. Select two sets for that session if fatigued. Monday climbing keeps two sets. From week three, Friday adds optional seated calf raises after standing raises (2 × 12–15 at RPE 8). Light days omit both additions.
 - Begin Tuesday teardrop squats with one band-assisted set of 15. Use two sets of 15–25 only if comfortable through the next day. Choose the introductory variation again if needed. Optional adductor work appears on 12 January after two weeks. Tib raises use a resistance band twice a week.
 - Monday’s optional pec deck is 2 × 10–15 at RPE 8. Monday EZ-bar curls and Thursday hammer curls each start with one assisted set of 4–5, lowering for 3–5 seconds to about 90° at the elbow. Follow with two strict sets. Track negatives separately and skip them on light days.
 - Home grip on Monday and Thursday includes wrist curls, wrist extensions and Golden Grip Thumb War. Monday has two 20–30 second carries and the option to replace wrist curls with the forearm roller.

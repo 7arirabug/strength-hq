@@ -1,6 +1,6 @@
 // The dates before the switch retain their original prescriptions and storage keys.
 export const startC='2026-12-28';
-const firstTuesday='2026-12-29', adductorStart='2027-01-12';
+const firstTuesday='2026-12-29', weekThree='2027-01-11';
 const titles={mon:'Upper A',tue:'Lower A',wed:'Rest day',thu:'Upper B',fri:'Lower B',sat:'Bouldering',sun:'Rest day'};
 
 function lift(id,name,sets,reps,rpe,note,extras={}){
@@ -28,12 +28,14 @@ function negativeCurl(hammer){
     cue+' Lower unassisted to about 90° at the elbow over 3–5 seconds. Reset each rep. Stop for elbow pain or loss of control. Rest 2–3 min before strict curls.',
     {negative:true,seed:hammer?18:25,subtitle:(hammer?'Per hand':'Added plates')+' · 3–5 s negative'});
 }
-function upperA(climbing){
+function upperA(climbing,extraPull){
   const [wrist,extensions,thumb]=grip(true);
   return [
     lift('dip-top','Weighted dip · top set',1,'2–3','8–8.5','Log added weight. Stop at two clean reps if you reach the cap. Rest 3–5 min.',{...main,seed:40}),
     lift('dip-back','Weighted dip · back-offs',3,'5–6','7–8','Use one load for all sets. Rest 2½–4 min.',{...main,seed:25}),
-    lift('pull','Neutral-grip weighted pull-ups',2,'5–8',climbing?'7':'7–8','Use Thursday’s handles and full range. Leave at least two reps in reserve.',{...main,seed:10,previous:'thu|pull|'}),
+    lift('pull','Neutral-grip weighted pull-ups',extraPull?3:2,'5–8',climbing?'7':'7–8','Use Thursday’s handles and full range. Leave at least two reps in reserve.'+
+      (extraPull?' Use the same weight for all three sets. Choose two sets if your grip is tired or set two exceeds RPE 8.':''),
+      {...main,seed:10,previous:'thu|pull|',bonus:extraPull}),
     lift('push-press','Barbell push press',2,'3','6–7','Practise with the empty bar. Use 40 kg only if fast. Dip straight down, drive through the legs, lower under control and reset. Rest 2–3 min. Stop at the first slowdown.',{seed:40,subtitle:'Explosive · reset each rep'}),
     lift('row','Chest-supported rows',2,'8–12','8','Keep your chest against the pad. Draw your elbows close toward your hips.',{subtitle:'Neutral grip',seed:70,previous:'tue|row|'}),
     lift('ohp','Military press',2,'6–8','8','Strict standing press. Keep your legs still. Rest 2–3 min.',{seed:40}),
@@ -84,8 +86,10 @@ function lower(heavy,date){
     ]),
     lift('hamcurl','Seated leg curls',3,'10–15','8–9','Keep your hips against the seat. Reduce the load if you slide forward.',{seed:45,previous:heavy?'mon|hamcurl|':null}),
     lift('legext','Leg extensions',2,'10–15','8–9','Use a comfortable range without holding lockout. Skip if knee discomfort returns.',{seed:35,previous:heavy?'mon|legext|':null}),
-    ...(heavy&&date>=adductorStart?[lift('adductor','Hip adductor machine',2,'12–20','8','Introduce after two weeks if recovering well. Start light and avoid forcing the stretch.',{optional:true})]:[]),
+    ...(heavy&&date>=weekThree?[lift('adductor','Hip adductor machine',2,'12–20','8','Introduce after two weeks if recovering well. Start light and avoid forcing the stretch.',{optional:true})]:[]),
     lift('calves','Standing calf raises',4,heavy?'8–12':'10–15','8–9','Lower under control to a comfortable stretch. Rise fully without bouncing.'),
+    ...(!heavy&&date>=weekThree?[lift('seated-calves','Seated calf raises',2,'12–15','8',
+      'After standing raises, keep your knees bent. Lower slowly, pause in a comfortable stretch and rise without bouncing. Skip if your calves are still tired.',{optional:true})]:[]),
     lift('tib','Tibialis raises',2,'15–25','8–9','Secure a band low in front of you and loop it around your forefoot. Keep the heel down, lift your foot toward your shin and lower slowly. Rest 60–90 sec. You can do these at home.',{body:true,subtitle:'Resistance band · gym or home'}),
     ...(heavy?[lift('rear','Cable face pulls',2,'12–20','8','Pull the rope toward eye level. Finish with hands beside your head and keep your torso still.',{variant:'face-pull'})]:[]),
     lift('abs','Ab wheel rollouts',2,'6–12','8','Brace and stop before your lower back arches.',{alternative:{name:'L-sits',variant:'l-sit',unit:'sec',reps:'10–20',note:'Press down through straight arms and hold a controlled tuck or L-sit.'}})
@@ -99,14 +103,14 @@ export function programC(date,day,mode,state){
   const canClimb=day==='mon' && travel && !light;
   const mondayClimb=canClimb && state.choices['mon|climb|'+date]===true;
   const title=away?'Weekend away':rest?'Rest day':titles[day];
-  const base=day==='mon'?upperA(mondayClimb):day==='thu'?upperB(travel&&!light):
+  const base=day==='mon'?upperA(mondayClimb,!mondayClimb&&!light):day==='thu'?upperB(travel&&!light):
     day==='tue'||day==='fri'?lower(day==='tue',date):climbing?[climb(false)]:[];
   const cues={
     mon:mondayClimb?'Keep pulls easy. Skip carries and wrist curls. Climb later if you feel fresh.':'Heavy dips first. Keep pull-ups smooth and reset each push press.',
-    tue:'Jump first, then squat below parallel. '+(date<adductorStart?'Add adductors from 12 Jan if recovered.':'Use the band for assistance on teardrop squats.'),
+    tue:'Jump first, then squat below parallel. '+(date<weekThree?'Add adductors from 12 Jan if recovered.':'Use the band for assistance on teardrop squats.'),
     wed:'Rest your grip before heavy pull-ups tomorrow.',
     thu:travel?'Travel week. Optional third incline set. Keep two strict hammer sets after negatives. Finger curls can replace wrist curls.':'Heavy pulls first. Keep two reps in reserve on dips. Ease off home grip work if fingers feel tired.',
-    fri:'Jump first. Use straps on Romanian deadlifts if grip limits you.'+(date<adductorStart?' Build up the extra leg sets over two weeks.':''),
+    fri:'Jump first. Use straps on Romanian deadlifts if grip limits you.'+(date<weekThree?' Build up the extra leg sets over two weeks.':''),
     sat:climbing?'Easy warm-up, technique, then selected harder climbs. No extra lifting or hangs.':'Take the weekend off. No catch-up sets needed.',
     sun:'Rest today. Start Monday fresh.'
   };

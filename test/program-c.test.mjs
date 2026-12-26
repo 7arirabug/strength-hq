@@ -43,7 +43,7 @@ test('Full weekly volume, targets and gradual leg introduction',()=>{
   assert.equal(count('rdl','hamcurl'),8);
   assert.equal(count('calves'),8);
   assert.equal(count('tib'),4);
-  assert.equal(count('pull','pull-top','pull-back','row','pulldown'),12);
+  assert.equal(count('pull','pull-top','pull-back','row','pulldown'),13);
   assert.equal(count('triceps-overhead'),4);
   assert.equal(count('lateral'),6);
   assert.equal(count('abs'),4);
@@ -116,7 +116,7 @@ test('Moved lifts use only compatible results and preserve earlier history',()=>
   saveResult(s,row(-4,'pulldown'),day(-4),{...rec([12,12],8,75),step:5});
   saveResult(s,row(-4,'pull'),day(-4),rec([8,8],8,11));
   const before=JSON.stringify(s);
-  for(const [n,id,expected] of [[1,'squat-top',95],[3,'pull-top',24],[3,'pulldown',80],[0,'pull',12]]){
+  for(const [n,id,expected] of [[1,'squat-top',95],[3,'pull-top',24],[3,'pulldown',80],[0,'pull',11]]){
     assert.equal(planFor(row(n,id,s),day(n),s).weight,expected);
   }
   assert.equal(JSON.stringify(s),before);
@@ -170,4 +170,50 @@ test('Optional pec deck and controlled negatives have independent loads and skip
   }
   assert.ok(!row(0,'pec-deck',s));
   assert.ok(!row(-7,'pec-deck')&&!row(-4,'hammer-negative'));
+});
+
+test('Monday starts with three pull sets and lets a tired lifter reduce only that session',()=>{
+  const s=fresh();
+  for(const n of [0,7,14,21]){
+    const pull=row(n,'pull',s);
+    assert.deepEqual([pull.sets,pull.bonus,pull.reps,pull.rpe],[3,true,'5–8','7–8']);
+  }
+  assert.equal(row(0,'pull',s).seed,10);
+  s.choices['mon|pull|sets|'+day(7)]=2;
+  const two=row(7,'pull',s);
+  assert.equal(two.sets,2);
+  saveResult(s,two,day(7),rec([8,8],8,10));
+  const three=row(14,'pull',s);
+  assert.deepEqual([three.sets,three.reps,three.rpe],[3,'5–8','7–8']);
+  const next=planFor(three,day(14),s);
+  assert.equal(next.weight,10);
+  assert.deepEqual(next.next.values,[8,8,5]);
+  saveResult(s,three,day(14),rec([8,8,4],8,10));
+  s.choices['mon|pull|sets|'+day(21)]=2;
+  assert.equal(row(21,'pull',s).sets,2);
+  assert.equal(planFor(row(21,'pull',s),day(21),s).weight,9);
+  s.weekends[day(19)]='away';
+  s.choices['mon|climb|'+day(14)]=true;
+  assert.equal(row(14,'pull',s).sets,3); // Reopen a logged result in full.
+  delete s.results[three.key];
+  assert.equal(row(14,'pull',s).sets,2);
+  assert.equal(row(14,'pull',s).bonus,false);
+  s.light[day(14)]=true;
+  assert.equal(row(14,'pull',s).sets,1);
+  assert.equal(row(14,'pull',s).bonus,false);
+});
+
+test('Optional seated calf work begins on the third Friday with a separate log',()=>{
+  const s=fresh();
+  for(const n of [4,11,15,22])assert.ok(!row(n,'seated-calves',s));
+  for(const n of [18,25]){
+    const seated=row(n,'seated-calves',s);
+    assert.deepEqual([seated.optional,seated.sets,seated.reps,seated.rpe],[true,2,'12–15','8']);
+    assert.deepEqual(ids(n,s).slice(-4),['calves','seated-calves','tib','abs']);
+  }
+  saveResult(s,row(18,'seated-calves',s),day(18),rec([13,12],8,30));
+  assert.equal(planFor(row(25,'seated-calves',s),day(25),s).weight,30);
+  assert.equal(planFor(row(25,'calves',s),day(25),s).last,undefined);
+  s.light[day(25)]=true;
+  assert.ok(!row(25,'seated-calves',s));
 });
