@@ -8,9 +8,9 @@ An ongoing mobile training plan. Open [Training](https://7arirabug.github.io/str
 
 | Day | Main work | Additional work |
 | --- | --- | --- |
-| Monday · Upper A | Heavy dips, volume neutral pull-ups, military press and push press | Neutral supported rows, carries, optional pec deck, side delts, overhead triceps, EZ-bar curls and home grip |
+| Monday · Upper A | Heavy dips, volume neutral pull-ups, push press, neutral supported rows and military press | Optional pec deck, EZ-bar curls, side delts, overhead triceps, carries and home grip |
 | Tuesday · Lower A | Jumps and heavy squats | Assisted teardrop squats, leg curls and extensions, adductors, standing calves, tib raises, face pulls and ab wheel |
-| Thursday · Upper B | Heavy neutral pull-ups and volume dips | Wide supported rows, incline press, pulldowns or pullovers, side delts, overhead triceps, hammer and reverse curls, home grip |
+| Thursday · Upper B | Heavy neutral pull-ups and volume dips | Wide supported rows, incline press, pulldowns or pullovers, side delts, hammer curls, overhead triceps, reverse curls and home grip |
 | Friday · Lower B | Countermovement jumps, volume squats and Romanian deadlifts | Supported split squats, leg curls and extensions, standing calves, tib raises and ab wheel |
 | Saturday | Optional bouldering for 45–75 minutes | No extra lifting |
 | Wednesday and Sunday | Recovery | Rest day shortcut to the next session |

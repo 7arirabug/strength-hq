@@ -9,10 +9,11 @@ const mon='2026-12-07',tue='2026-12-08',thu='2026-12-10',sat='2026-12-12';
 const row=(date,id,s=fresh(),legacy)=>session(date,s,legacy).rows.find(r=>r.id===id);
 const record=(values,rpe,weight,step)=>({values,rpe,weight,step});
 
-test('Monday adds explosive triples directly after strict presses with independent targets',()=>{
+test('Monday separates push press and strict press with rows and keeps independent targets',()=>{
   const s=fresh(),date='2026-12-28',next=offset(date,7);
   const rows=session(date,s).rows;
-  const strict=rows.find(r=>r.id==='ohp'),push=rows[rows.indexOf(strict)+1];
+  const strict=rows.find(r=>r.id==='ohp'),push=rows[rows.indexOf(strict)-2];
+  assert.equal(rows[rows.indexOf(strict)-1].id,'row');
   assert.deepEqual([strict.sets,strict.reps,strict.rpe],[2,'6–8','8']);
   assert.equal(push.id,'push-press');
   assert.equal(push.key,'mon|push-press|');

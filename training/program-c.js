@@ -8,7 +8,7 @@ function lift(id,name,sets,reps,rpe,note,extras={}){
 }
 const main={group:'main'}, home={location:'home',group:'grip'};
 const squat='Set safety bars. Brace and keep even pressure through your feet. Use your usual stance and flat shoes. Take your hip crease below the top of your knee and drive up with intent.';
-const lateral=()=>lift('lateral','Cable lateral raises',3,'12–20','8–9','Keep your torso still. Control the lowering. Alternate with triceps extensions to save time.',{seed:5});
+const lateral=()=>lift('lateral','Cable lateral raises',3,'12–20','8–9','Keep your torso still. Control the lowering.',{seed:5});
 const triceps=()=>lift('triceps-overhead','Overhead cable triceps extensions',2,'10–15','8–9','Keep your upper arms steady. Use a comfortable stretch. For single-arm work, log the weaker side.');
 function grip(heavy,travel=false){
   const wrist=lift('wristcurl','Wrist curls',2,'12–20',heavy?'8–9':'7–8','Support your forearms. Use a comfortable range and control the return.',{...home,previous:heavy?'tue|wristcurl|':null});
@@ -34,14 +34,14 @@ function upperA(climbing){
     lift('dip-top','Weighted dip · top set',1,'2–3','8–8.5','Log added weight. Stop at two clean reps if you reach the cap. Rest 3–5 min.',{...main,seed:40}),
     lift('dip-back','Weighted dip · back-offs',3,'5–6','7–8','Use one load for all sets. Rest 2½–4 min.',{...main,seed:25}),
     lift('pull','Neutral-grip weighted pull-ups',2,'5–8',climbing?'7':'7–8','Use Thursday’s handles and full range. Leave at least two reps in reserve.',{...main,seed:10,previous:'thu|pull|'}),
-    lift('ohp','Military press',2,'6–8','8','Strict standing press. Keep your legs still. Rest 2–3 min.',{seed:40}),
     lift('push-press','Barbell push press',2,'3','6–7','Practise with the empty bar. Use 40 kg only if fast. Dip straight down, drive through the legs, lower under control and reset. Rest 2–3 min. Stop at the first slowdown.',{seed:40,subtitle:'Explosive · reset each rep'}),
     lift('row','Chest-supported rows',2,'8–12','8','Keep your chest against the pad. Draw your elbows close toward your hips.',{subtitle:'Neutral grip',seed:70,previous:'tue|row|'}),
-    ...(climbing?[]:[lift('farmer','Farmer’s carries',2,'20–30','8','Start at 35–40 kg per hand. Walk tall without straps. Stop before your grip slips or posture changes. Rest 2–3 min.',{unit:'sec',group:'grip',subtitle:'Per hand',seed:35,previous:'tue|farmer|'})]),
+    lift('ohp','Military press',2,'6–8','8','Strict standing press. Keep your legs still. Rest 2–3 min.',{seed:40}),
     lift('pec-deck','Pec deck',2,'10–15','8','Set the handles at mid-chest height. Keep a soft elbow bend and bring your arms together. Control the return. Skip if your shoulders feel tired.',{optional:true}),
-    lateral(),triceps(),
     negativeCurl(false),
     lift('curl','Strict EZ-bar curls',2,'6–10','8–9','Keep your back against the wall and elbows steady. Log plates added to the bar.',{seed:20,previous:'tue|curl|',subtitle:'Added plates'}),
+    lateral(),triceps(),
+    ...(climbing?[]:[lift('farmer','Farmer’s carries',2,'20–30','8','Start at 35–40 kg per hand. Walk tall without straps. Stop before your grip slips or posture changes. Rest 2–3 min.',{unit:'sec',group:'grip',subtitle:'Per hand',seed:35,previous:'tue|farmer|'})]),
     ...(climbing?[extensions,thumb,climb(true)]:[wrist,extensions,thumb])
   ];
 }
@@ -55,9 +55,10 @@ function upperB(travel){
     lift('incline','Incline machine chest press',travel?3:2,'8–12','8–9','Use a low incline and press evenly with both arms.',{seed:50,...extra,alternative:{variant:'fly',name:'Low-to-high cable flyes',reps:'10–15',seed:null,note:'Sweep the handles up and inward with a soft bend at the elbows.'}}),
     lift('pulldown','Neutral-grip lat pulldown',2,'8–12','8','Use shoulder-width handles, pull toward your upper chest and control the return. Log the stack weight.',{seed:70,previous:'thu|pull|neutral-pulldown',
       alternative:{variant:'pullover',name:'Cable lat pullover',reps:'12–15',rpe:'8–9',seed:null,previous:'tue|pullover|',note:'Use a high cable and straight bar. With soft elbows, sweep down toward your hips and control the return.'}}),
-    lateral(),triceps(),
+    lateral(),
     negativeCurl(true),
     lift('hammer','Strict hammer curls',2,'8–12','8–9','Use a neutral grip and keep your upper arms still. Log the weight per hand.',{seed:16,subtitle:'Per hand',bonus:travel}),
+    triceps(),
     lift('reversecurl','Reverse EZ-bar curls',2,'10–15','8','Keep wrists straight and elbows close. Log plates added to the bar.',{seed:10,subtitle:'Added plates'}),
     ...grip(false,travel)
   ];

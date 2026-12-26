@@ -20,8 +20,8 @@ test('Calendar changes split on Monday only, with matching artwork and a climbin
   assert.equal(row(5,'bouldering').reps,'45–75 min');
   assert.equal(get(12).away,true);
   assert.deepEqual(ids(12),[]);
-  assert.deepEqual(ids(0),['dip-top','dip-back','pull','ohp','push-press','row','farmer','pec-deck','lateral','triceps-overhead','curl-negative','curl','wristcurl','wristext','thumbwar']);
-  assert.deepEqual(ids(3),['pull-top','pull-back','dip','row','incline','pulldown','lateral','triceps-overhead','hammer-negative','hammer','reversecurl','wristcurl','wristext','thumbwar']);
+  assert.deepEqual(ids(0),['dip-top','dip-back','pull','push-press','row','ohp','pec-deck','curl-negative','curl','lateral','triceps-overhead','farmer','wristcurl','wristext','thumbwar']);
+  assert.deepEqual(ids(3),['pull-top','pull-back','dip','row','incline','pulldown','lateral','hammer-negative','hammer','triceps-overhead','reversecurl','wristcurl','wristext','thumbwar']);
   assert.deepEqual(ids(15),['box-jump','squat-top','squat-back','teardrop','hamcurl','legext','adductor','calves','tib','rear','abs']);
   assert.deepEqual(ids(4),['box-jump','squat','rdl','bulgarian','hamcurl','legext','calves','tib','abs']);
   for(const n of [0,3]){
@@ -80,11 +80,14 @@ test('Band assistance decreases for squats while band resistance increases for t
 
 test('Travel and rest choices affect only that week, including optional Monday climbing',()=>{
   const s=fresh();
+  const monday=ids(0),thursday=ids(3);
   s.weekends[day(5)]='away';
+  assert.deepEqual(ids(0,s),monday);
+  assert.deepEqual(ids(3,s),thursday);
   assert.ok(get(0,s).canClimb);
   assert.ok(row(0,'farmer',s));
   s.choices['mon|climb|'+day(0)]=true;
-  assert.ok(!row(0,'farmer',s)&&!row(0,'wristcurl',s));
+  assert.deepEqual(ids(0,s),[...monday.filter(id=>!['farmer','wristcurl'].includes(id)),'bouldering']);
   assert.equal(row(0,'pull',s).rpe,'7');
   assert.equal(row(0,'bouldering',s).reps,'45–60 min');
   assert.ok(row(7,'farmer',s));
