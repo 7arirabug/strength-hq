@@ -1,4 +1,4 @@
-import {programC,startC} from './program-c.js?v=9005';
+import {programC,startC} from './program-c.js?v=9007';
 export {startC};
 import { blockTwoRows, exerciseOptions } from '../toolkit/block-two.js?v=498e1a5';
 import { progressionTarget } from '../toolkit/progression.js?v=498e1a5';
@@ -174,7 +174,7 @@ export function session(date,state,legacy){
   const {base,...details}=programC(date,day,mode,state);
   const rows=[];
   for(const raw of base){
-    if(details.light && (raw.optional||raw.group==='warmup'||['push-press','farmer','teardrop'].includes(raw.id)))continue;
+    if(details.light && (raw.negative||raw.optional||raw.group==='warmup'||['push-press','farmer','teardrop'].includes(raw.id)))continue;
     const slot=day+'|'+raw.id;
     const {alternative,...standard}=raw;
     const options=alternative?[standard,{...standard,...alternative}]:[standard];
@@ -186,8 +186,10 @@ export function session(date,state,legacy){
     const row={...selected,key,slot,choiceKey,options};
     if(raw.bonus){
       const recorded=state.results[key]?.[date]?.values.length;
-      if(recorded===2||state.choices[slot+'|sets|'+date]===2)row.sets=2;
-      if(row.sets===2)row.subtitle='Travel week · two sets';
+      const chosen=recorded??state.choices[slot+'|sets|'+date];
+      if(chosen===2||chosen===3)row.sets=chosen;
+      if(raw.id==='hammer')row.subtitle='Per hand · travel week';
+      else if(row.sets===2)row.subtitle='Travel week · two sets';
     }
     if(!details.light && state.results[key]?.[date]?.values.length===3 && ['incline','hammer'].includes(raw.id))row.sets=3;
     if(details.light){
@@ -210,7 +212,7 @@ export function prescription(row){
 export function loadType(row){
   if(row.body||row.id==='abs'||row.variant==='one-arm-hang')return 'body';
   if(['neutral','pronated'].includes(row.variant)||(!row.variant && ['pull','pull-back','pull-top','pull-triple','dip','dip-top','dip-back','hang'].includes(row.id)))return 'belt';
-  if(row.id==='farmer'||row.id==='pinch'||row.id==='hammer'||(row.id==='bulgarian'&&!row.variant))return 'hand';
+  if(row.id==='farmer'||row.id==='pinch'||row.id==='hammer'||row.id==='hammer-negative'||(row.id==='bulgarian'&&!row.variant))return 'hand';
   return 'load';
 }
 export function stepFor(row){
@@ -251,6 +253,10 @@ export function recommend(row,record){
   if(row.intro)return {action:'Check comfort',weight:null,values:[15],
     text:'Only build to 2 × 15 if your knees stay comfortable through the next day. Keep the same assistance.'};
   const maxed=values.every(n=>n>=t.max);
+  if(row.negative && maxed){
+    return {action:'Check control',weight,values:[t.max],
+      text:'Repeat this load unless every negative took 3–5 seconds and your elbows felt good the next day. If both hold, try the smallest increase for 4 reps.'};
+  }
   if(t.top && (!maxed||rpe>8)){
     return {action:'Repeat',weight,values:[3],text:'Same load. Aim for 3 clean reps. Stop at the effort cap.'};
   }

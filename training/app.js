@@ -1,4 +1,4 @@
-import {startC,key,days,fresh,legacyPlan,localDate,offset,monday,session,unit,prescription,loadType,stepFor,kg,target,recommend,planFor,saveResult} from './engine.js?v=9005';
+import {startC,key,days,fresh,legacyPlan,localDate,offset,monday,session,unit,prescription,loadType,stepFor,kg,target,recommend,planFor,saveResult} from './engine.js?v=9007';
 import {mapView} from './map.js?v=9005';
 import {escape as h,byId,field,select,message} from '../toolkit/ui.js';
 import {artwork} from './art.js?v=9005';
@@ -133,11 +133,11 @@ function edit(i){
   let form='';
   if(t){
     const count=Array.from({length:t.sets},(_,j)=>field((unit(row)==='sec'?'Seconds':unit(row)==='rounds'?'Rounds':'Reps')+(t.sets===1?'':' · '+(j+1)),'count',record?.values[j]??'','type="number" step="1" min="0" max="3600" required inputmode="numeric"')).join('');
-    const weight=mode==='body'?'':field(belt||row.subtitle==='Added plates'?'Added kg':mode==='hand'?'Kg per hand':'Weight (kg)','weight',record?.weight??plan.weight??'','type="number" step="any" min="0" max="1000" inputmode="decimal" placeholder="Optional"');
+    const weight=mode==='body'?'':field(belt||row.subtitle?.startsWith('Added plates')?'Added kg':mode==='hand'?'Kg per hand':'Weight (kg)','weight',record?.weight??plan.weight??'','type="number" step="any" min="0" max="1000" inputmode="decimal" placeholder="Optional"');
     const increment=mode==='body'?'':field('Step (kg)','step',step??'','type="number" step="any" min="0.01" max="50" inputmode="decimal" placeholder="Smallest"');
     const side=/per hand|per leg/.test(row.reps)||row.variant==='one-arm-hang';
     form=`<form><h3>${record?'Saved result':'How did it go?'} <small>· ${short(date)}</small></h3>
-      <p class="helper">Use clean sets at one weight. ${side?'Enter the weaker side. ':''}Peak RPE is your hardest set.</p>
+      <p class="helper">${row.negative?'Count only controlled 3–5 second negatives. Rate the descent.':`Use clean sets at one weight. ${side?'Enter the weaker side. ':''}Peak RPE is your hardest set.`}</p>
       ${weight?'<div class="fields">'+weight+increment+'</div>':''}
       <div class="fields">${count}</div>
       <div class="fields">${field('Peak RPE','effort',record?.rpe??'','type="number" step="0.5" min="1" max="10" inputmode="decimal" required placeholder="1–10"')}</div>

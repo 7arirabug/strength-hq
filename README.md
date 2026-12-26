@@ -8,7 +8,7 @@ An ongoing mobile training plan. Open [Training](https://7arirabug.github.io/str
 
 | Day | Main work | Additional work |
 | --- | --- | --- |
-| Monday · Upper A | Heavy dips, volume neutral pull-ups, military press and push press | Neutral supported rows, carries, side delts, overhead triceps, strict curls and home grip |
+| Monday · Upper A | Heavy dips, volume neutral pull-ups, military press and push press | Neutral supported rows, carries, optional pec deck, side delts, overhead triceps, EZ-bar curls and home grip |
 | Tuesday · Lower A | Jumps and heavy squats | Assisted teardrop squats, leg curls and extensions, adductors, standing calves, tib raises, face pulls and ab wheel |
 | Thursday · Upper B | Heavy neutral pull-ups and volume dips | Wide supported rows, incline press, pulldowns or pullovers, side delts, overhead triceps, hammer and reverse curls, home grip |
 | Friday · Lower B | Countermovement jumps, volume squats and Romanian deadlifts | Supported split squats, leg curls and extensions, standing calves, tib raises and ab wheel |
@@ -16,8 +16,9 @@ An ongoing mobile training plan. Open [Training](https://7arirabug.github.io/str
 | Wednesday and Sunday | Recovery | Rest day shortcut to the next session |
 
 - Begin Tuesday teardrop squats with one band-assisted set of 15. Use two sets of 15–25 only if comfortable through the next day. Choose the introductory variation again if needed. Optional adductor work appears on 12 January after two weeks. Tib raises use a resistance band twice a week.
+- Monday’s optional pec deck is 2 × 10–15 at RPE 8. Monday EZ-bar curls and Thursday hammer curls each start with one assisted set of 4–5, lowering for 3–5 seconds to about 90° at the elbow. Follow with two strict sets. Track negatives separately and skip them on light days.
 - Home grip on Monday and Thursday includes wrist curls, wrist extensions and Golden Grip Thumb War. Monday has two 20–30 second carries and the option to replace wrist curls with the forearm roller.
-- Saturdays alternate between Bouldering and Away. Rest skips climbing without travel adjustments. Pick Away to enable the option to climb later on Monday, which removes carries and wrist curls and lowers pulling effort. On travel Thursdays the incline and hammer curl entries allow two or three sets. Barbell finger curls can replace wrist curls that day.
+- Saturdays alternate between Bouldering and Away. Rest skips climbing without travel adjustments. Pick Away to enable the option to climb later on Monday, which removes carries and wrist curls and lowers pulling effort. On travel Thursdays the incline and strict hammer curl entries allow two or three sets. Keep two strict sets when doing hammer negatives. Barbell finger curls can replace wrist curls that day.
 - Tap an exercise to see technique, change an available variation or check a result. Enter reps or seconds per set, peak RPE and optional load. Apply to save, or close to discard the preview. The menu copies the session into Notes or exports the data.
 - Dips and neutral pull-ups use 2–3 reps for the top set. Squats use 3. Increase after a clean triple at RPE 8 or less. Repeat an in-range double or a triple at 8.5. Reduce after a missed minimum or exceeding the cap. Build other sets across their range before increasing load. Light days reduce sets, skip explosive work and cap effort at RPE 6 without changing saved progression.
 - Matching pre-switch records follow the lift to its new day. Variations, top sets, back-offs and volume work are separate. Increasing the set count builds the extra sets first. When returning from three to two sets the planner considers the two lowest results and peak RPE.
