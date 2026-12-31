@@ -21,7 +21,7 @@ test('Calendar changes split on Monday only, with matching artwork and a climbin
   assert.equal(get(12).away,true);
   assert.deepEqual(ids(12),[]);
   assert.deepEqual(ids(0),['dip-top','dip-back','pull','push-press','row','ohp','pec-deck','curl-negative','curl','lateral','triceps-overhead','farmer','wristcurl','wristext','thumbwar']);
-  assert.deepEqual(ids(3),['pull-top','pull-back','dip','row','incline','pec-deck','pulldown','lateral','hammer-negative','hammer','triceps-overhead','reversecurl','wristcurl','wristext','thumbwar']);
+  assert.deepEqual(ids(3),['pull-top','pull-back','dip','row','incline','pec-deck','pulldown','lateral','curl','triceps-overhead','reversecurl','wristcurl','wristext','thumbwar']);
   assert.deepEqual(ids(15),['box-jump','squat-top','squat-back','teardrop','hamcurl','legext','adductor','calves','tib','rear','abs']);
   assert.deepEqual(ids(4),['box-jump','squat','rdl','bulgarian','hamcurl','legext','calves','tib','abs']);
   for(const n of [0,3]){
@@ -92,13 +92,10 @@ test('Travel and rest choices affect only that week, including optional Monday c
   assert.equal(row(0,'bouldering',s).reps,'45–60 min');
   assert.ok(row(7,'farmer',s));
   assert.equal(row(3,'incline',s).sets,3);
-  assert.equal(row(3,'hammer',s).sets,2);
-  s.choices['thu|hammer|sets|'+day(3)]=3;
-  assert.equal(row(3,'hammer',s).sets,3);
+  assert.equal(row(3,'curl',s).sets,2);
+  assert.doesNotMatch(get(3,s).cue,/hammer/i);
   s.choices[row(3,'wristcurl',s).choiceKey]='fingerflex';
   assert.equal(row(3,'wristcurl',s).variant,'fingerflex');
-  s.choices['thu|hammer|sets|'+day(3)]=2;
-  assert.equal(row(3,'hammer',s).sets,2);
   for(const mode of ['rest','climb']){
     s.weekends[day(5)]=mode;
     assert.equal(get(0,s).canClimb,false);
@@ -144,7 +141,7 @@ test('Optional sets and light days cannot cause unearned load increases',()=>{
     assert.ok(reduced.rows.every(r=>r.rpe==='≤6'&&!target(r)));
     assert.ok(!reduced.rows.some(r=>r.optional||['farmer','adductor','teardrop','push-press','box-jump','bouldering'].includes(r.id)));
   }
-  assert.equal(row(10,'hammer',s).sets,1);
+  assert.equal(row(10,'curl',s).sets,1);
   assert.equal(row(10,'incline',s).sets,1);
   s.light[day(10)]=false;
   assert.equal(planFor(row(10,'incline',s),day(10),s).current.weight,50);
@@ -153,21 +150,19 @@ test('Optional sets and light days cannot cause unearned load increases',()=>{
 test('Optional pec deck and controlled negatives have independent loads and skip light days',()=>{
   const s=fresh(),pec=row(0,'pec-deck');
   assert.deepEqual([pec.optional,pec.sets,pec.reps,pec.rpe],[true,2,'10–15','8']);
-  for(const [n,id,load,strictLoad,mode] of [[0,'curl',25,20,'load'],[3,'hammer',18,16,'hand']]){
-    const neg=row(n,id+'-negative'),strict=row(n,id);
-    assert.deepEqual([neg.sets,neg.reps,neg.seed,loadType(neg)],[1,'4–5',load,mode]);
-    assert.deepEqual([strict.sets,strict.seed],[2,strictLoad]);
-    assert.match(neg.note,/3–5 seconds/);
-    const result=saveResult(s,neg,day(n),{...rec([5],8,load),step:2});
-    assert.equal(result.action,'Check control');
-    assert.equal(planFor(neg,day(n+7),s).weight,load);
-    assert.equal(planFor(strict,day(n+7),s).weight,strictLoad);
-    assert.equal(recommend(neg,rec([3],8,load)).action,'Ease off');
-    assert.deepEqual(recommend(neg,rec([4],8,load)).values,[5]);
-    s.light[day(n)]=true;
-    assert.ok(!row(n,neg.id,s));
-    assert.equal(row(n,id,s).sets,1);
-  }
+  const neg=row(0,'curl-negative'),strict=row(0,'curl');
+  assert.deepEqual([neg.sets,neg.reps,neg.seed,loadType(neg)],[1,'4–5',25,'load']);
+  assert.deepEqual([strict.sets,strict.reps,strict.seed],[2,'6–10',20]);
+  assert.match(neg.note,/3–5 seconds/);
+  const result=saveResult(s,neg,day(0),{...rec([5],8,25),step:2});
+  assert.equal(result.action,'Check control');
+  assert.equal(planFor(neg,day(7),s).weight,25);
+  assert.equal(planFor(strict,day(7),s).weight,20);
+  assert.equal(recommend(neg,rec([3],8,25)).action,'Ease off');
+  assert.deepEqual(recommend(neg,rec([4],8,25)).values,[5]);
+  s.light[day(0)]=true;
+  assert.ok(!row(0,'curl-negative',s));
+  assert.equal(row(0,'curl',s).sets,1);
   assert.ok(!row(0,'pec-deck',s));
   assert.ok(!row(-7,'pec-deck')&&!row(-4,'hammer-negative'));
 });
@@ -233,4 +228,28 @@ test('Thursday pec deck follows incline press and tracks its own load',()=>{
   assert.equal(planFor(row(7,'pec-deck'),day(7),s).last.weight,35);
   assert.equal(planFor(row(10,'pec-deck'),day(10),s).last.weight,40);
   assert.ok(!row(-4,'pec-deck'));
+});
+
+test('Thursday strict EZ-bar curls track added plates independently from Monday and former dumbbell work',()=>{
+  const s=fresh();
+  s.results['thu|hammer|']={[day(3)]:rec([12,10],8,10)};
+  s.results['thu|hammer-negative|']={[day(3)]:rec([4],7,12)};
+  s.choices['thu|hammer|sets|'+day(10)]=3;
+  saveResult(s,row(0,'curl'),day(0),rec([9,8],8,17.5));
+  const before=structuredClone(s);
+  for(const n of [3,10,17]){
+    const curl=row(n,'curl',s);
+    assert.deepEqual([curl.name,curl.sets,curl.reps,curl.rpe],['Strict EZ-bar curls',2,'8–12','8–9']);
+    assert.equal(curl.subtitle,'Added plates');
+    assert.equal(loadType(curl),'load');
+    assert.ok(!curl.bonus);
+    assert.ok(!get(n,s).rows.some(r=>r.negative||/hammer/i.test(r.name)));
+    assert.equal(planFor(curl,day(n),s).weight,null);
+  }
+  assert.deepEqual(s,before);
+  saveResult(s,row(10,'curl',s),day(10),rec([10,9],8,15));
+  assert.equal(planFor(row(17,'curl',s),day(17),s).weight,15);
+  assert.equal(planFor(row(14,'curl',s),day(14),s).last.weight,17.5);
+  assert.deepEqual(s.results['thu|hammer|'],before.results['thu|hammer|']);
+  assert.deepEqual(s.results['thu|hammer-negative|'],before.results['thu|hammer-negative|']);
 });

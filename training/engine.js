@@ -1,4 +1,4 @@
-import {programC,startC} from './program-c.js?v=9010';
+import {programC,startC} from './program-c.js?v=9011';
 export {startC};
 import { blockTwoRows, exerciseOptions } from '../toolkit/block-two.js?v=498e1a5';
 import { progressionTarget } from '../toolkit/progression.js?v=498e1a5';
@@ -189,7 +189,6 @@ export function session(date,state,legacy){
       const chosen=recorded??state.choices[slot+'|sets|'+date];
       if(chosen===2||chosen===3)row.sets=chosen;
       if(raw.id==='pull')row.subtitle=recorded?undefined:row.sets===3?'Two sets if fatigued':'Reduced to two sets';
-      else if(raw.id==='hammer')row.subtitle='Per hand · travel week';
       else if(row.sets===2)row.subtitle='Travel week · two sets';
     }
     if(!details.light && state.results[key]?.[date]?.values.length===3 && variableSets(row))row.sets=3;
@@ -213,7 +212,7 @@ export function prescription(row){
 export function loadType(row){
   if(row.body||row.id==='abs'||row.variant==='one-arm-hang')return 'body';
   if(['neutral','pronated'].includes(row.variant)||(!row.variant && ['pull','pull-back','pull-top','pull-triple','dip','dip-top','dip-back','hang'].includes(row.id)))return 'belt';
-  if(row.id==='farmer'||row.id==='pinch'||row.id==='hammer'||row.id==='hammer-negative'||(row.id==='bulgarian'&&!row.variant))return 'hand';
+  if(row.id==='farmer'||row.id==='pinch'||row.id==='hammer'||(row.id==='bulgarian'&&!row.variant))return 'hand';
   return 'load';
 }
 export function stepFor(row){
@@ -273,7 +272,7 @@ export function recommend(row,record){
   return {action:row.unit==='sec'?'Add time':unit(row)==='rounds'?'Add a round':'Add a rep',weight,values:next,text:'Same load. Aim for '+dose(next)+'.'};
 }
 function variableSets(row){
-  return row.slot==='mon|pull'||['incline','hammer'].includes(row.id);
+  return row.slot==='mon|pull'||row.id==='incline';
 }
 function shortened(row){
   return row.key==='tue|pull-back|'||row.slot==='sat|dip';

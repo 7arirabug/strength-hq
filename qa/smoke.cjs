@@ -43,18 +43,16 @@ async function smoke() {
       await art.evaluate(img=>img.decode());
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
     }
-    for(const [i,name,weight,unit] of [[0,'Cheat EZ-bar curl','25','Added kg'],[3,'Cheat hammer curl','18','Kg per hand']]){
-      await p.locator('.week button').nth(i).click();
-      if(!i)assert.match(await p.locator('.lift').filter({hasText:'Pec deck'}).innerText(),/Optional/i);
-      await p.locator('.lift').filter({hasText:name}).click();
-      assert.match(await text('#sheet'),/3–5 seconds/);
-      assert.ok((await text('#sheet')).toLowerCase().includes(unit.toLowerCase()));
-      assert.equal(await p.locator('#sheet [name=weight]').inputValue(),weight);
-      await p.locator('#sheet [name=count]').fill('5');
-      await p.locator('#sheet [name=effort]').fill('8');
-      assert.match(await text('#sheet output'),/Check control/);
-      await p.locator('#sheet [data-close]').click();
-    }
+    await p.locator('.week button').first().click();
+    assert.match(await p.locator('.lift').filter({hasText:'Pec deck'}).innerText(),/Optional/i);
+    await p.locator('.lift').filter({hasText:'Cheat EZ-bar curl'}).click();
+    assert.match(await text('#sheet'),/3–5 seconds/);
+    assert.match(await text('#sheet'),/Added kg/i);
+    assert.equal(await p.locator('#sheet [name=weight]').inputValue(),'25');
+    await p.locator('#sheet [name=count]').fill('5');
+    await p.locator('#sheet [name=effort]').fill('8');
+    assert.match(await text('#sheet output'),/Check control/);
+    await p.locator('#sheet [data-close]').click();
     await p.locator('.week button').nth(1).click();
     assert.match(await text('#view'),/Band-assisted teardrop squats/);
     assert.match(await text('#view'),/Tibialis raises/);
@@ -93,7 +91,14 @@ async function smoke() {
     await sheet.locator('[data-close]').click();
     await p.locator('[data-mode=away]').click();
     await p.locator('.week button').nth(3).click();
-    await p.locator('.lift').filter({hasText:'Strict hammer curls'}).click();
+    assert.doesNotMatch(await text('#view'),/hammer|cheat/i);
+    await p.locator('.lift').filter({hasText:'Strict EZ-bar curls'}).click();
+    assert.match(await text('#sheet'),/2 × 8–12 · RPE 8–9/);
+    assert.match(await text('#sheet'),/Added kg/i);
+    assert.equal(await p.locator('#sheet [name=sets]').count(),0);
+    assert.equal(await p.locator('#sheet [name=count]').count(),2);
+    await p.locator('#sheet [data-close]').click();
+    await p.locator('.lift').filter({hasText:'Incline machine chest press'}).click();
     await p.locator('#sheet [name=sets]').selectOption('2');
     assert.equal(await p.locator('#sheet [name=count]').count(),2);
     await p.locator('#sheet [data-close]').click();

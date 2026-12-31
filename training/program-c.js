@@ -21,12 +21,13 @@ function grip(heavy,travel=false){
 const climb=travel=>lift('bouldering','Bouldering',1,travel?'45–60 min':'45–75 min',travel?'6–7':'7–8',
   travel?'If possible, climb several hours after lifting. Keep it moderate and skip carries and wrist curls today.':
   'Warm up for 10–15 min. Spend 10–15 min on easy technique and 25–40 min on harder problems. Rest 2–4 min between hard attempts. Skip extra hangs and lifting.',{unit:'min'});
-function negativeCurl(hammer){
-  const cue=hammer?'Work one arm at a time. Use your free hand to help lift the dumbbell. Log kg per hand.':
-    'Use a small hip drive to help lift the bar, then steady your torso. Log only the plates added.';
-  return lift(hammer?'hammer-negative':'curl-negative',hammer?'Cheat hammer curl':'Cheat EZ-bar curl',1,'4–5','7–8',
-    cue+' Lower unassisted to about 90° at the elbow over 3–5 seconds. Reset each rep. Stop for elbow pain or loss of control. Rest 2–3 min before strict curls.',
-    {negative:true,seed:hammer?18:25,subtitle:(hammer?'Per hand':'Added plates')+' · 3–5 s negative'});
+function negativeCurl(){
+  return lift('curl-negative','Cheat EZ-bar curl',1,'4–5','7–8',
+    'Use a small hip drive to help lift the bar, then steady your torso. Log only the plates added. Lower unassisted to about 90° at the elbow over 3–5 seconds. Reset each rep. Stop for elbow pain or loss of control. Rest 2–3 min before strict curls.',
+    {negative:true,seed:25,subtitle:'Added plates · 3–5 s negative'});
+}
+function strictCurl(reps,extras={}){
+  return lift('curl','Strict EZ-bar curls',2,reps,'8–9','Keep your back against the wall and elbows steady. Log plates added to the bar.',{subtitle:'Added plates',...extras});
 }
 function upperA(climbing,extraPull){
   const [wrist,extensions,thumb]=grip(true);
@@ -40,8 +41,8 @@ function upperA(climbing,extraPull){
     lift('row','Chest-supported rows',2,'8–12','8','Keep your chest against the pad. Draw your elbows close toward your hips.',{subtitle:'Neutral grip',seed:70,previous:'tue|row|'}),
     lift('ohp','Military press',2,'6–8','8','Strict standing press. Keep your legs still. Rest 2–3 min.',{seed:40}),
     lift('pec-deck','Pec deck',2,'10–15','8','Set the handles at mid-chest height. Keep a soft elbow bend and bring your arms together. Control the return. Skip if your shoulders feel tired.',{optional:true}),
-    negativeCurl(false),
-    lift('curl','Strict EZ-bar curls',2,'6–10','8–9','Keep your back against the wall and elbows steady. Log plates added to the bar.',{seed:20,previous:'tue|curl|',subtitle:'Added plates'}),
+    negativeCurl(),
+    strictCurl('6–10',{seed:20,previous:'tue|curl|'}),
     lateral(),triceps(),
     ...(climbing?[]:[lift('farmer','Farmer’s carries',2,'20–30','8','Start at 35–40 kg per hand. Walk tall without straps. Stop before your grip slips or posture changes. Rest 2–3 min.',{unit:'sec',group:'grip',subtitle:'Per hand',seed:35,previous:'tue|farmer|'})]),
     ...(climbing?[extensions,thumb,climb(true)]:[wrist,extensions,thumb])
@@ -59,8 +60,7 @@ function upperB(travel){
     lift('pulldown','Neutral-grip lat pulldown',2,'8–12','8','Use shoulder-width handles, pull toward your upper chest and control the return. Log the stack weight.',{seed:70,previous:'thu|pull|neutral-pulldown',
       alternative:{variant:'pullover',name:'Cable lat pullover',reps:'12–15',rpe:'8–9',seed:null,previous:'tue|pullover|',note:'Use a high cable and straight bar. With soft elbows, sweep down toward your hips and control the return.'}}),
     lateral(),
-    negativeCurl(true),
-    lift('hammer','Strict hammer curls',2,'8–12','8–9','Use a neutral grip and keep your upper arms still. Log the weight per hand.',{seed:16,subtitle:'Per hand',bonus:travel}),
+    strictCurl('8–12'),
     triceps(),
     lift('reversecurl','Reverse EZ-bar curls',2,'10–15','8','Keep wrists straight and elbows close. Log plates added to the bar.',{seed:10,subtitle:'Added plates'}),
     ...grip(false,travel)
@@ -110,7 +110,7 @@ export function programC(date,day,mode,state){
     mon:mondayClimb?'Keep pulls easy. Skip carries and wrist curls. Climb later if you feel fresh.':'Heavy dips first. Keep pull-ups smooth and reset each push press.',
     tue:'Jump first, then squat below parallel. '+(date<weekThree?'Add adductors from 12 Jan if recovered.':'Use the band for assistance on teardrop squats.'),
     wed:'Rest your grip before heavy pull-ups tomorrow.',
-    thu:travel?'Travel week. Optional third incline set. Keep two strict hammer sets after negatives. Finger curls can replace wrist curls.':'Heavy pulls first. Keep two reps in reserve on dips. Ease off home grip work if fingers feel tired.',
+    thu:travel?'Travel week. Optional third incline set. Finger curls can replace wrist curls.':'Heavy pulls first. Keep two reps in reserve on dips. Ease off home grip work if fingers feel tired.',
     fri:'Jump first. Use straps on Romanian deadlifts if grip limits you.'+(date<weekThree?' Build up the extra leg sets over two weeks.':''),
     sat:climbing?'Easy warm-up, technique, then selected harder climbs. No extra lifting or hangs.':'Take the weekend off. No catch-up sets needed.',
     sun:'Rest today. Start Monday fresh.'
