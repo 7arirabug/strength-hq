@@ -55,6 +55,7 @@ function upperB(travel){
     lift('dip','Weighted dips',2,'6–8','7–8','Leave two reps in reserve. Use consistent depth.',{...main,seed:25}),
     lift('row','Chest-supported rows',2,'8–12','8','Keep your chest on the pad and elbows 45–60° from your sides.',{subtitle:'Wider overhand grip',seed:70}),
     lift('incline','Incline machine chest press',travel?3:2,'8–12','8–9','Use a low incline and press evenly with both arms.',{seed:50,...extra,alternative:{variant:'fly',name:'Low-to-high cable flyes',reps:'10–15',seed:null,note:'Sweep the handles up and inward with a soft bend at the elbows.'}}),
+    lift('pec-deck','Pec deck',2,'10–15','8–9','Set the handles at mid-chest height. Keep a soft bend in your elbows and control the return. Rest 90–120 seconds between sets.'),
     lift('pulldown','Neutral-grip lat pulldown',2,'8–12','8','Use shoulder-width handles, pull toward your upper chest and control the return. Log the stack weight.',{seed:70,previous:'thu|pull|neutral-pulldown',
       alternative:{variant:'pullover',name:'Cable lat pullover',reps:'12–15',rpe:'8–9',seed:null,previous:'tue|pullover|',note:'Use a high cable and straight bar. With soft elbows, sweep down toward your hips and control the return.'}}),
     lateral(),

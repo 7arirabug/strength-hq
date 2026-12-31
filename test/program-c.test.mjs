@@ -21,7 +21,7 @@ test('Calendar changes split on Monday only, with matching artwork and a climbin
   assert.equal(get(12).away,true);
   assert.deepEqual(ids(12),[]);
   assert.deepEqual(ids(0),['dip-top','dip-back','pull','push-press','row','ohp','pec-deck','curl-negative','curl','lateral','triceps-overhead','farmer','wristcurl','wristext','thumbwar']);
-  assert.deepEqual(ids(3),['pull-top','pull-back','dip','row','incline','pulldown','lateral','hammer-negative','hammer','triceps-overhead','reversecurl','wristcurl','wristext','thumbwar']);
+  assert.deepEqual(ids(3),['pull-top','pull-back','dip','row','incline','pec-deck','pulldown','lateral','hammer-negative','hammer','triceps-overhead','reversecurl','wristcurl','wristext','thumbwar']);
   assert.deepEqual(ids(15),['box-jump','squat-top','squat-back','teardrop','hamcurl','legext','adductor','calves','tib','rear','abs']);
   assert.deepEqual(ids(4),['box-jump','squat','rdl','bulgarian','hamcurl','legext','calves','tib','abs']);
   for(const n of [0,3]){
@@ -216,4 +216,21 @@ test('Optional seated calf work begins on the third Friday with a separate log',
   assert.equal(planFor(row(25,'calves',s),day(25),s).last,undefined);
   s.light[day(25)]=true;
   assert.ok(!row(25,'seated-calves',s));
+});
+
+test('Thursday pec deck follows incline press and tracks its own load',()=>{
+  const s=fresh(),mon=row(0,'pec-deck'),thu=row(3,'pec-deck');
+  for(const n of [3,10]){
+    const pec=row(n,'pec-deck',s);
+    assert.equal(ids(n,s)[ids(n,s).indexOf('incline')+1],'pec-deck');
+    assert.deepEqual([pec.sets,pec.reps,pec.rpe],[2,'10–15','8–9']);
+    assert.ok(!pec.optional);
+    assert.match(pec.note,/90–120 seconds/);
+  }
+  saveResult(s,mon,day(0),rec([12,12],8,35));
+  assert.equal(planFor(thu,day(3),s).last,undefined);
+  saveResult(s,thu,day(3),rec([13,12],9,40));
+  assert.equal(planFor(row(7,'pec-deck'),day(7),s).last.weight,35);
+  assert.equal(planFor(row(10,'pec-deck'),day(10),s).last.weight,40);
+  assert.ok(!row(-4,'pec-deck'));
 });
